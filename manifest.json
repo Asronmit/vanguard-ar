@@ -1,0 +1,17 @@
+{
+  "name": "Vanguard AR — Tactical Combat",
+  "short_name": "Vanguard AR",
+  "description": "Tactical augmented reality shooter with 3D drone waves, weapon modes, radar, and live team multiplayer.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#040811",
+  "theme_color": "#040811",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

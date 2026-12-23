@@ -1,0 +1,20 @@
+{
+  "name": "vanguard-ar",
+  "version": "2.0.0",
+  "description": "Vanguard AR — Tactical Augmented Battlefield (Native Android & iOS via Capacitor)",
+  "private": true,
+  "scripts": {
+    "prepare:www": "node -e \"const fs=require('fs');fs.mkdirSync('www',{recursive:true});['index.html','manifest.json','sw.js','icon.png','rifle.glb','drone.glb'].forEach(f=>fs.copyFileSync(f,'www/'+f));console.log('Copied assets to www/')\"",
+    "cap:sync": "npm run prepare:www && npx cap sync",
+    "android:init": "npm run prepare:www && npx cap add android",
+    "ios:init": "npm run prepare:www && npx cap add ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/ios": "^6.1.2"
+  }
+}
