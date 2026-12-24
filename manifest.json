@@ -1,12 +1,12 @@
 {
-  "name": "Roshan Battlegrounds — Tactical AR",
-  "short_name": "Roshan BG",
-  "description": "PUBG-style tactical AR shooter with M416, AKM, AWM 3x Sniper, UMP45, smoke & frag grenades, realistic per-gun audio, haptics, and 5v5 AR multiplayer.",
+  "name": "ROSHVEX: BATTLEGROUNDS",
+  "short_name": "ROSHVEX BG",
+  "description": "Tactical augmented reality shooter featuring M416, AKM, AWM 3x Sniper, UMP45, Frag & EMP grenades, 360° radar, realistic audio, and 5v5 AR squads.",
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#050a12",
-  "theme_color": "#050a12",
+  "background_color": "#050911",
+  "theme_color": "#050911",
   "icons": [
     {
       "src": "icon.png",

@@ -1,6 +1,6 @@
 {
-  "appId": "com.roshan.battlegrounds",
-  "appName": "Roshan Battlegrounds",
+  "appId": "com.roshvex.battlegrounds",
+  "appName": "ROSHVEX: BATTLEGROUNDS",
   "webDir": "www",
   "server": {
     "androidScheme": "https",

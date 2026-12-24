@@ -1,4 +1,4 @@
-const CACHE = 'roshan-bg-v3';
+const CACHE = 'roshvex-bg-v4';
 const ASSETS = [
   './',
   './index.html',
