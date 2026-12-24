@@ -386,6 +386,7 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
 #boxes,#dtags,#popups,#arrows{inset:0;pointer-events:none;overflow:hidden;z-index:2}
 .box{position:absolute;border:2px solid var(--red);box-shadow:0 0 14px rgba(255,40,70,.65)}
 .box.friend{border-color:#ffd600;border-style:dashed;box-shadow:none}
+.box.neutral{border-color:rgba(200,210,220,.45);border-style:dotted;box-shadow:none;opacity:.72}
 .box span{position:absolute;top:0;left:0;background:rgba(4,10,20,.88);padding:2px 7px;font-family:'Share Tech Mono',monospace;font-size:12px;white-space:nowrap}
 .dtag{position:absolute;transform:translate(-50%,-100%);text-align:center;min-width:74px}
 .dtag small{display:block;font-family:'Share Tech Mono',monospace;font-size:11px;color:#fff;white-space:nowrap}
@@ -1646,9 +1647,11 @@ function share(team){
   const p=cx.getImageData(0,0,24,24).data;let n=0;
   for(let i=0;i<p.length;i+=4){
     const r=p[i]/255,gr=p[i+1]/255,b=p[i+2]/255,M=Math.max(r,gr,b),d=M-Math.min(r,gr,b);
-    if(M<.16||d/M<.36)continue;
+    if(M<.18)continue;
+    const sat=d/M;
     const h=60*(M===r?((gr-b)/d+6)%6:M===gr?(b-r)/d+2:(r-gr)/d+4);
-    if(team==='red'?(h<18||h>338):(h>185&&h<258))n++;
+    /* Strict hue + saturation separation so warm skin tones (15°-38°, low sat) NEVER trigger RED */
+    if(team==='red'?(sat>=.48&&(h<11||h>346)):(sat>=.40&&(h>194&&h<254)))n++;
   }
   return n/576;
 }
@@ -1749,8 +1752,8 @@ async function loadDetector(){
   loading=false;
 }
 function shirt(v,b,team){
-  /* Larger torso sampling box (44% width x 36% height) for better coverage */
-  cx.drawImage(v,b.originX+b.width*.28,b.originY+b.height*.22,Math.max(1,b.width*.44),Math.max(1,b.height*.36),0,0,24,24);
+  /* Sample center torso (chest/shirt) — avoids face/skin at top of bounding box */
+  cx.drawImage(v,b.originX+b.width*.28,b.originY+b.height*.32,Math.max(1,b.width*.44),Math.max(1,b.height*.34),0,0,24,24);
   return share(team);
 }
 function detect(t){
@@ -1758,20 +1761,25 @@ function detect(t){
   let found;try{found=detector.detectForVideo(v,performance.now()).detections}catch(e){detector=null;noDetector=true;return}
   const zm=1+ads*(curWpn().zoom-1);
   const s=Math.max(innerWidth/v.videoWidth,innerHeight/v.videoHeight)*zm,ox=innerWidth/2-v.videoWidth*s/2,oy=innerHeight/2-v.videoHeight*s/2;
-  const mates=players().some(x=>!x.isMe&&x.p.team===me.team),foes=enemies();
+  const foes=enemies();
   people=found.map(d=>{
     const b=d.boundingBox,x=ox+b.originX*s,y=oy+b.originY*s,w=b.width*s,h=b.height*s;
-    const friend=mates&&shirt(v,b,me.team)>.18,enemy=!friend&&(!mates||shirt(v,b,foe())>.18);
-    /* Expanded aim lock-on envelope (0.62 * width) */
-    const aim=Math.abs(innerWidth/2-(x+w/2))<w*.62&&innerHeight/2>y-h*.1&&innerHeight/2<y+h*1.1;
+    /* ALWAYS check BOTH squad colors (works in 1v1 and 5v5 — never marks allies or bystanders as enemy!) */
+    const myCol=shirt(v,b,me.team),foeCol=shirt(v,b,foe());
+    const friend=myCol>.14&&myCol>foeCol*1.35;
+    const enemy=!friend&&foeCol>.14&&foeCol>myCol*1.35;
+    const aim=Math.abs(innerWidth/2-(x+w/2))<w*.58&&innerHeight/2>y&&innerHeight/2<y+h;
     return{x,y,w,h,friend,enemy,aim};
   });
   const box=$('boxes');box.textContent='';
   for(const p of people){
-    if(!p.enemy&&!p.friend)continue;
-    const e=document.createElement('div');e.className='box'+(p.friend?' friend':'');
+    const e=document.createElement('div');
+    e.className='box'+(p.friend?' friend':(!p.enemy?' neutral':''));
     Object.assign(e.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
-    const l=document.createElement('span');l.textContent=p.friend?'ALLY · '+me.team.toUpperCase():'HOSTILE · '+foe().toUpperCase()+(foes.length===1?' ('+String(foes[0].p.name).slice(0,12)+')':'');
+    const l=document.createElement('span');
+    if(p.friend)l.textContent='ALLY · '+me.team.toUpperCase()+' (DO NOT SHOOT)';
+    else if(p.enemy)l.textContent='HOSTILE · '+foe().toUpperCase()+(foes.length===1?' ('+String(foes[0].p.name).slice(0,12)+')':'');
+    else l.textContent='NO TEAM COLOR (WEAR '+foe().toUpperCase()+')';
     l.style.top=Math.max(0,140-p.y)+'px';e.appendChild(l);box.appendChild(e);
   }
 }
@@ -2025,6 +2033,8 @@ function fireOnce(){
         else{if(isCrit)floatPopup('CRIT!','#ffd666');explode(d.m.position,.22,isCrit?0xffd700:0xff981a)}
       }
     }
+  }else if(friendAimed()){
+    say('FRIENDLY FIRE BLOCKED!',650);
   }else if(enemyAimed()){
     const bonus=w.id==='awm'?2:1;
     shotsHit++;me.hits+=bonus;score+=100*bonus;showHitmarker(true);
