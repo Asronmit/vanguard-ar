@@ -1,12 +1,12 @@
 {
-  "name": "Vanguard AR — Tactical Combat",
-  "short_name": "Vanguard AR",
-  "description": "Tactical augmented reality shooter with 3D drone waves, weapon modes, radar, and live team multiplayer.",
+  "name": "Roshan Battlegrounds — Tactical AR",
+  "short_name": "Roshan BG",
+  "description": "PUBG-style tactical AR shooter with M416, AKM, AWM 3x Sniper, UMP45, smoke & frag grenades, realistic per-gun audio, haptics, and 5v5 AR multiplayer.",
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#040811",
-  "theme_color": "#040811",
+  "background_color": "#050a12",
+  "theme_color": "#050a12",
   "icons": [
     {
       "src": "icon.png",

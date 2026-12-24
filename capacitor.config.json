@@ -1,6 +1,6 @@
 {
-  "appId": "com.vanguardar.tactical",
-  "appName": "Vanguard AR",
+  "appId": "com.roshan.battlegrounds",
+  "appName": "Roshan Battlegrounds",
   "webDir": "www",
   "server": {
     "androidScheme": "https",

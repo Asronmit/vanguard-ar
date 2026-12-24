@@ -1,4 +1,4 @@
-const CACHE = 'vanguard-ar-v2';
+const CACHE = 'roshan-bg-v3';
 const ASSETS = [
   './',
   './index.html',
