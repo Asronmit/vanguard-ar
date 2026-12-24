@@ -1805,7 +1805,7 @@ R.setAnimationLoop(()=>{
     if(home){
       /* Hide first-person arms/hands on the Home Armory showcase so only the clean rifle floats inside the frame */
       const curM=gunModels[wpnId];
-      if(curM)curM.traverse(o=>{if(/^(support|trigarm|trigcuff|trigknuckle)/i.test(o.name))o.visible=false});
+      if(curM)curM.traverse(o=>{if(/^(support|trig$|trigarm|trigcuff|trigknuckle)/i.test(o.name))o.visible=false});
       const b=$('hero').getBoundingClientRect(),d=16,wh=hh*d,ux=(b.left+b.width/2)/W*2-1,uy=1-(b.top+b.height/2)/H*2;
       const sc=Math.min(b.width/W*2*wh*asp/10.2,b.height/H*2*wh/3.8);
       rig.scale.setScalar(sc);rig.rotation.set(.14,t*.55,0);
@@ -1813,7 +1813,7 @@ R.setAnimationLoop(()=>{
       rig.position.set(ux*wh*asp-c.x,uy*wh-c.y,-d-c.z);
     }else{
       const curM=gunModels[wpnId];
-      if(curM)curM.traverse(o=>{if(/^(support|trigarm|trigcuff|trigknuckle)/i.test(o.name))o.visible=true});
+      if(curM)curM.traverse(o=>{if(/^(support|trig$|trigarm|trigcuff|trigknuckle)/i.test(o.name))o.visible=true});
       const d=6,wh=hh*d,sc=Math.min(1,asp*.75+.2);
       const hip=new V(wh*asp*(asp>1?.34:.42),-wh*.72+Math.sin(t*2.4)*.025-r*.5,-d);
       const aim=new V(0,-1.18*sc,-d+1.25);
