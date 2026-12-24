@@ -1054,16 +1054,52 @@ function selectWeapon(id){
 }
 document.querySelectorAll('.gun-btn').forEach(b=>b.onclick=()=>selectWeapon(b.dataset.w));
 
+/* Auto-orient & normalize real Sketchfab GLB gun models (supports both X-long and Z-long axes) */
+function mountSketchfabGun(rawScene,targetLen=8.4,yawFix=0){
+  const wrap=new THREE.Group(),pivot=new THREE.Group();
+  pivot.add(rawScene);wrap.add(pivot);
+  wrap.updateMatrixWorld(true);
+  const b0=new THREE.Box3().setFromObject(wrap),s0=new V();b0.getSize(s0);
+  if(s0.x>s0.z&&s0.x>s0.y)pivot.rotation.y=Math.PI/2+yawFix;
+  else pivot.rotation.y=yawFix;
+  wrap.updateMatrixWorld(true);
+  const b1=new THREE.Box3().setFromObject(wrap),s1=new V();b1.getSize(s1);
+  const sc=targetLen/Math.max(.001,s1.z);
+  pivot.scale.setScalar(sc);
+  wrap.updateMatrixWorld(true);
+  const b2=new THREE.Box3().setFromObject(wrap),ctr=new V();b2.getCenter(ctr);
+  pivot.position.sub(ctr);
+  const tipNode=new THREE.Object3D();tipNode.name='Tip';
+  tipNode.position.set(0,(b2.max.y-ctr.y)*.22,-targetLen*.5);
+  wrap.add(tipNode);
+  return wrap;
+}
+
 const loader=new GLTFLoader(),fail=()=>$('err').textContent='3D assets failed to load. Please refresh.';
 loader.load('rifle.glb',g=>{
   const base=g.scene;
   ['m416','akm','awm','ump45'].forEach(k=>{
+    if(gunModels[k])return;
     gunModels[k]=makeHardSurfaceGun(base,k);
     gunModels[k].visible=false;
     rig.add(gunModels[k]);
   });
   loaded++;selectWeapon(wpnId);
 },undefined,fail);
+loader.load('hk416d_low.glb',g=>{
+  if(gunModels.m416)rig.remove(gunModels.m416);
+  gunModels.m416=mountSketchfabGun(g.scene,8.3,0);
+  gunModels.m416.visible=(wpnId==='m416');
+  rig.add(gunModels.m416);
+  if(wpnId==='m416'){tip=gunModels.m416.getObjectByName('Tip');mag=null;bolt=null}
+},undefined,()=>{});
+loader.load('ak47_with_scope.glb',g=>{
+  if(gunModels.akm)rig.remove(gunModels.akm);
+  gunModels.akm=mountSketchfabGun(g.scene,8.5,Math.PI);
+  gunModels.akm.visible=(wpnId==='akm');
+  rig.add(gunModels.akm);
+  if(wpnId==='akm'){tip=gunModels.akm.getObjectByName('Tip');mag=null;bolt=null}
+},undefined,()=>{});
 loader.load('drone.glb',g=>{droneProto=g.scene;loaded++},undefined,fail);
 
 /* ---------- looking around ---------- */

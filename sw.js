@@ -1,12 +1,10 @@
-const CACHE = 'roshvex-bg-v6';
+const CACHE = 'roshvex-bg-v7';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.png',
   './rifle.glb',
-  './rifle_416_carbine_realistic.glb',
-  './rifle_ak_wood_realistic.glb',
   './drone.glb'
 ];
 
@@ -24,7 +22,6 @@ self.addEventListener('activate', event => {
   );
 });
 
-/* Network-first for HTML/JSON so updates appear immediately; cache fallback for offline */
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
