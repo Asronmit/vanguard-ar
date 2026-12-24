@@ -1100,6 +1100,20 @@ loader.load('ak47_with_scope.glb',g=>{
   rig.add(gunModels.akm);
   if(wpnId==='akm'){tip=gunModels.akm.getObjectByName('Tip');mag=null;bolt=null}
 },undefined,()=>{});
+loader.load('awm_sniper_rifle.glb',g=>{
+  if(gunModels.awm)rig.remove(gunModels.awm);
+  gunModels.awm=mountSketchfabGun(g.scene,9.4,Math.PI);
+  gunModels.awm.visible=(wpnId==='awm');
+  rig.add(gunModels.awm);
+  if(wpnId==='awm'){tip=gunModels.awm.getObjectByName('Tip');mag=null;bolt=null}
+},undefined,()=>{});
+loader.load('ump_45mm.glb',g=>{
+  if(gunModels.ump45)rig.remove(gunModels.ump45);
+  gunModels.ump45=mountSketchfabGun(g.scene,6.8,0);
+  gunModels.ump45.visible=(wpnId==='ump45');
+  rig.add(gunModels.ump45);
+  if(wpnId==='ump45'){tip=gunModels.ump45.getObjectByName('Tip');mag=null;bolt=null}
+},undefined,()=>{});
 loader.load('drone.glb',g=>{droneProto=g.scene;loaded++},undefined,fail);
 
 /* ---------- looking around ---------- */
