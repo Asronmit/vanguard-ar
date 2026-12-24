@@ -155,6 +155,10 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
 .team-pick{font-size:13px;padding:8px;opacity:.55}.team-pick.pick{opacity:1}
 .iff-box{background:rgba(10,13,18,.88);border-left:3px solid var(--gold);padding:7px 9px;font-size:12px;line-height:1.35;text-align:left}
 .iff-box b{color:var(--gold)}
+.scan-row{display:flex;align-items:center;gap:8px}
+.scan-row button{flex:1;border-color:var(--gold);color:var(--gold)}
+#outfit-swatch{width:38px;height:38px;border-radius:4px;border:2px solid rgba(255,255,255,.35);background:repeating-linear-gradient(45deg,#1a1f28 0 6px,#262d3a 6px 12px);flex-shrink:0}
+.odot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(255,255,255,.6);vertical-align:middle}
 #code{font-family:Teko,sans-serif;font-size:48px;line-height:1;letter-spacing:8px;color:var(--gold)}
 #err{color:#ff5c6c;font-size:13px;min-height:16px}
 #simbtn{background:rgba(24,30,40,.92);border-color:var(--gold);color:var(--gold);font-size:13px;padding:9px}
@@ -488,6 +492,10 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
       <div class="list"><div class="list-head"><span>RED SQUAD</span><span id="cr">0/5</span></div><div id="lr"></div></div>
       <div class="list"><div class="list-head"><span>BLUE SQUAD</span><span id="cb">0/5</span></div><div id="lb"></div></div>
     </div>
+    <div class="scan-row">
+      <button id="scan-outfit" type="button">Scan My Outfit (Point at Shirt)</button>
+      <div id="outfit-swatch" title="Your scanned outfit color"></div>
+    </div>
     <div id="iff-brief" class="iff-box"></div>
     <div id="wait" style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--cyan)"></div>
     <button id="begin" style="background:linear-gradient(95deg,#ffb020,#ff5e00);color:#120700;font-family:Orbitron,sans-serif">Deploy Match</button>
@@ -687,7 +695,7 @@ renderCareer();
 
 /* ---------- state ---------- */
 let screen='home',solo=false,simMode=false,muted=false,net=null,unsub=null,round=0,paused=false,ended=false;
-let me={name:'',team:'red',host:false,round:0,hits:0,uid:Math.random().toString(36).slice(2,9),fragAt:0,empAt:0};
+let me={name:'',team:'red',host:false,round:0,hits:0,uid:Math.random().toString(36).slice(2,9),fragAt:0,empAt:0,outfit:null};
 let hp=100,score=0,ammo=30,wave=1,left=180,reloadAt=0,lastShot=0,aiming=false,firing=null;
 let grens={frag:3,emp:2},grenTypes=['frag','emp'],grenIdx=0;
 let shotsFired=0,shotsHit=0,kills=0,combo=0,bestCombo=1,lastKillAt=0,shake=0,burstLeft=0,burstNext=0;
@@ -1751,25 +1759,79 @@ async function loadDetector(){
   }catch(e){noDetector=true}
   loading=false;
 }
+function sampleAvgRGB(){
+  const p=cx.getImageData(0,0,24,24).data;let r=0,gr=0,b=0,n=0;
+  for(let i=0;i<p.length;i+=4){r+=p[i];gr+=p[i+1];b+=p[i+2];n++}
+  return n?{r:Math.round(r/n),g:Math.round(gr/n),b:Math.round(b/n)}:null;
+}
+function scanMyOutfit(){
+  const v=$('cam');
+  if(!v.videoWidth){$('wait').textContent='CAMERA NOT READY — ALLOW CAMERA FIRST';return}
+  const s=Math.min(v.videoWidth,v.videoHeight)*.28;
+  cx.drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,24,24);
+  const rgb=sampleAvgRGB();if(!rgb)return;
+  me.outfit=rgb;
+  $('outfit-swatch').style.background=`rgb(${rgb.r},${rgb.g},${rgb.b})`;
+  $('scan-outfit').textContent='OUTFIT SCANNED ✓ (RE-SCAN)';
+  sfxSwitch();vib(40);push();refresh();
+}
+function torsoRGB(v,b){
+  cx.drawImage(v,b.originX+b.width*.28,b.originY+b.height*.32,Math.max(1,b.width*.44),Math.max(1,b.height*.34),0,0,24,24);
+  return sampleAvgRGB();
+}
 function shirt(v,b,team){
   /* Sample center torso (chest/shirt) — avoids face/skin at top of bounding box */
   cx.drawImage(v,b.originX+b.width*.28,b.originY+b.height*.32,Math.max(1,b.width*.44),Math.max(1,b.height*.34),0,0,24,24);
   return share(team);
 }
+/* HYBRID IFF: 1) Scanned Outfit Match (any clothes, indoor/outdoor) -> 2) GPS+Compass Direction -> 3) Red/Blue Uniform */
 function detect(t){
   const v=$('cam');if(!detector||!v.videoWidth||t-lastDet<.11)return;lastDet=t;
   let found;try{found=detector.detectForVideo(v,performance.now()).detections}catch(e){detector=null;noDetector=true;return}
   const zm=1+ads*(curWpn().zoom-1);
   const s=Math.max(innerWidth/v.videoWidth,innerHeight/v.videoHeight)*zm,ox=innerWidth/2-v.videoWidth*s/2,oy=innerHeight/2-v.videoHeight*s/2;
-  const foes=enemies();
+  const allPeers=players().filter(x=>!x.isMe),foes=enemies(),head=facing();
+  /* Precompute GPS direction match (if outdoors with compass + GPS) */
+  let gpsMatch=null;
+  if(head!=null&&geo){
+    let bestAng=34;
+    for(const x of allPeers){
+      const w=where(x.p);if(!w)continue;
+      const diff=Math.abs(((w.bearing-head+540)%360)-180);
+      if(diff<bestAng){bestAng=diff;gpsMatch={isFriend:x.p.team===me.team,name:String(x.p.name).slice(0,12).toUpperCase()}}
+    }
+  }
   people=found.map(d=>{
     const b=d.boundingBox,x=ox+b.originX*s,y=oy+b.originY*s,w=b.width*s,h=b.height*s;
-    /* ALWAYS check BOTH squad colors (works in 1v1 and 5v5 — never marks allies or bystanders as enemy!) */
-    const myCol=shirt(v,b,me.team),foeCol=shirt(v,b,foe());
-    const friend=myCol>.14&&myCol>foeCol*1.35;
-    const enemy=!friend&&foeCol>.14&&foeCol>myCol*1.35;
+    let friend=false,enemy=false,label='';
+    /* 1. Smart Outfit Signature Match (works in normal everyday clothes!) */
+    const rgb=torsoRGB(v,b);
+    if(rgb){
+      let bestDist=72,bestPeer=null;
+      for(const x0 of allPeers){
+        const o=x0.p.outfit;if(!o||!Number.isFinite(o.r))continue;
+        const dist=Math.hypot(rgb.r-o.r,rgb.g-o.g,rgb.b-o.b);
+        if(dist<bestDist){bestDist=dist;bestPeer=x0.p}
+      }
+      if(bestPeer){
+        const nm=String(bestPeer.name).slice(0,12).toUpperCase();
+        if(bestPeer.team===me.team){friend=true;label='ALLY · '+nm}
+        else{enemy=true;label='HOSTILE · '+nm}
+      }
+    }
+    /* 2. GPS + Compass Direction Lock (outdoors, no outfit scan needed!) */
+    if(!friend&&!enemy&&gpsMatch){
+      if(gpsMatch.isFriend){friend=true;label='ALLY · '+gpsMatch.name+' (GPS)'}
+      else{enemy=true;label='HOSTILE · '+gpsMatch.name+' (GPS)'}
+    }
+    /* 3. Red / Blue Uniform Color Fallback */
+    if(!friend&&!enemy){
+      const myCol=shirt(v,b,me.team),foeCol=shirt(v,b,foe());
+      if(myCol>.14&&myCol>foeCol*1.35){friend=true;label='ALLY · '+me.team.toUpperCase()}
+      else if(foeCol>.14&&foeCol>myCol*1.35){enemy=true;label='HOSTILE · '+foe().toUpperCase()+(foes.length===1?' ('+String(foes[0].p.name).slice(0,12)+')':'')}
+    }
     const aim=Math.abs(innerWidth/2-(x+w/2))<w*.58&&innerHeight/2>y&&innerHeight/2<y+h;
-    return{x,y,w,h,friend,enemy,aim};
+    return{x,y,w,h,friend,enemy,aim,label};
   });
   const box=$('boxes');box.textContent='';
   for(const p of people){
@@ -1777,9 +1839,7 @@ function detect(t){
     e.className='box'+(p.friend?' friend':(!p.enemy?' neutral':''));
     Object.assign(e.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
     const l=document.createElement('span');
-    if(p.friend)l.textContent='ALLY · '+me.team.toUpperCase()+' (DO NOT SHOOT)';
-    else if(p.enemy)l.textContent='HOSTILE · '+foe().toUpperCase()+(foes.length===1?' ('+String(foes[0].p.name).slice(0,12)+')':'');
-    else l.textContent='NO TEAM COLOR (WEAR '+foe().toUpperCase()+')';
+    l.textContent=p.label||'UNIDENTIFIED (SCAN OUTFIT IN LOBBY)';
     l.style.top=Math.max(0,140-p.y)+'px';e.appendChild(l);box.appendChild(e);
   }
 }
@@ -1814,13 +1874,20 @@ function refresh(){
       const members=all.filter(x=>x.p.team===t);
       $(t==='red'?'cr':'cb').textContent=members.length+'/5';
       const box=$(t==='red'?'lr':'lb');box.textContent='';
-      members.forEach(x=>{const d=document.createElement('div');d.textContent=String(x.p.name).slice(0,12)+(x.p.host===true?' ★':'')+(x.isMe?' (you)':'');box.appendChild(d)});
+      members.forEach(x=>{
+        const d=document.createElement('div');
+        if(x.p.outfit&&Number.isFinite(x.p.outfit.r)){
+          const dot=document.createElement('i');dot.className='odot';
+          dot.style.background=`rgb(${x.p.outfit.r},${x.p.outfit.g},${x.p.outfit.b})`;d.appendChild(dot);
+        }
+        d.appendChild(document.createTextNode(String(x.p.name).slice(0,12)+(x.p.host===true?' ★':'')+(x.isMe?' (you)':'')));
+        box.appendChild(d);
+      });
     });
     $('pr').classList.toggle('pick',me.team==='red');$('pb').classList.toggle('pick',me.team==='blue');
     const othersOnMyTeam=all.filter(x=>!x.isMe&&x.p.team===me.team).length;
     if(othersOnMyTeam>=5){const alt=foe();if(all.filter(x=>!x.isMe&&x.p.team===alt).length<5){me.team=alt;push();return}}
-    const myC=me.team.toUpperCase(),enC=foe().toUpperCase();
-    $('iff-brief').innerHTML='<b>IFF BRIEFING:</b> Wear <b>'+myC+'</b>. Target <b>'+enC+'</b> shirts. Use <b>FRAG / EMP</b> grenades & <b>AWM 3x Scope</b>. Radar: <b>Green</b>=Allies · <b>Red</b>=Hostiles.';
+    $('iff-brief').innerHTML='<b>HYBRID IFF (NO TEAM SHIRT NEEDED!):</b> Tap <b>Scan My Outfit</b> above while pointing at your shirt. The game identifies allies & hostiles by <b>Scanned Outfit + GPS Compass + Red/Blue fallback</b>.';
     const count=t=>all.filter(x=>x.p.team===t).length,ok=count('red')>=1&&count('blue')>=1&&count('red')<=5&&count('blue')<=5;
     $('begin').hidden=!me.host;$('begin').disabled=!ok;
     $('wait').textContent=me.host?(ok?'SQUADS READY // DEPLOY MATCH':'EACH SQUAD NEEDS 1–5 OPERATORS'):(all.some(x=>x.p.host===true)?'AWAITING HOST DEPLOYMENT…':'SEARCHING FOR HOST ROOM…');
@@ -1977,7 +2044,7 @@ async function enter(code,isHost){
     if(window.claude){const room=await window.claude.use('room');if(!room)throw new Error('Multiplayer requires host invite and sign-in.');net=await room.join('roshan-'+code)}
     else net=await p2p(code,isHost);
   }catch(e){$('err').textContent=e.message||'Cannot connect to multiplayer.';return}
-  $('err').textContent='';solo=false;round=0;me={name,team:chosenTeam,host:isHost,round:0,hits:0,uid:me.uid,fragAt:0,empAt:0};
+  $('err').textContent='';solo=false;round=0;me={name,team:chosenTeam,host:isHost,round:0,hits:0,uid:me.uid,fragAt:0,empAt:0,outfit:me.outfit};
   $('code').textContent=code;show('lobby');push();locate();loadDetector();
   unsub=net.onPeers(refresh,()=>{$('wait').textContent='UPLINK LOST // REJOIN ROOM';say('UPLINK LOST',0)});
   refresh();
@@ -1994,6 +2061,7 @@ $('copycode').onclick=()=>{
 };
 function pick(t){if(players().filter(x=>!x.isMe&&x.p.team===t).length>=5){$('wait').textContent='THAT SQUAD IS FULL (5/5)';return}me.team=t;push();refresh()}
 $('pr').onclick=()=>pick('red');$('pb').onclick=()=>pick('blue');
+$('scan-outfit').onclick=scanMyOutfit;
 $('begin').onclick=()=>begin(round+1);$('turnexit').onclick=leave;$('quit').onclick=leave;$('exit').onclick=leave;
 $('pause').onpointerdown=()=>{if(ended)return;paused=true;popup(solo?'TACTICAL PAUSE':'MATCH IN PROGRESS','Resume',false,false)};
 $('again').onclick=()=>{if(ended){begin(round+1)}else{paused=false;$('over').hidden=true}};
