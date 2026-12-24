@@ -869,9 +869,6 @@ function makeSculptedVariant(baseScene,{tint,metalness,roughness,scale,attachmen
     const brake=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.44),matMachined);
     brake.position.copy(tipNode.position).add(new V(0,0,-1.48));
     clone.add(brake);
-    /* Olive cheek rest + bipod legs */
-    const cheek=new THREE.Mesh(new THREE.BoxGeometry(sz.x*.65,.18,sz.z*.16),matOliveSniper);
-    cheek.position.set(ctr.x,box3.max.y-.18,box3.max.z-sz.z*.18);clone.add(cheek);
     [-.2,.2].forEach(ox=>{
       const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.0,10),matMachined);
       leg.rotation.x=Math.PI/2-.22;leg.position.copy(tipNode.position).add(new V(ox,-.28,.35));clone.add(leg);
@@ -887,19 +884,11 @@ function makeSculptedVariant(baseScene,{tint,metalness,roughness,scale,attachmen
     if(magNode){magNode.scale.set(.85,1.35,.72)}
     tipNode.position.z-=1.32;
   }else if(attachment==='akm'&&tipNode){
-    /* AKM: Iconic chestnut-wood handguard & buttstock furniture + curved banana mag + slant brake */
-    const hg=new THREE.Mesh(new THREE.BoxGeometry(sz.x*.78,sz.y*.26,sz.z*.26),matWoodAK);
-    hg.position.set(ctr.x,ctr.y+.05,ctr.z-sz.z*.18);clone.add(hg);
-    const stk=new THREE.Mesh(new THREE.BoxGeometry(sz.x*.62,sz.y*.28,sz.z*.24),matWoodAK);
-    stk.position.set(ctr.x,ctr.y-.04,box3.max.z-sz.z*.14);clone.add(stk);
+    /* AKM: Heavy 7.62 compensator + extended curved banana mag */
     const comp=new THREE.Mesh(new THREE.CylinderGeometry(.095,.08,.45,16),matMachined);
     comp.rotation.x=Math.PI/2;comp.position.copy(tipNode.position).add(new V(0,0,-.22));
     clone.add(comp);
-    if(magNode){
-      magNode.scale.set(1.05,1.25,1.15);
-      const curve=new THREE.Mesh(new THREE.BoxGeometry(.22,.65,.34),matMachined);
-      curve.position.set(0,-.42,-.18);curve.rotation.x=-.42;magNode.add(curve);
-    }
+    if(magNode){magNode.scale.set(1.06,1.32,1.18);magNode.rotation.x=-.14}
     tipNode.position.z-=.44;
   }
   return clone;
