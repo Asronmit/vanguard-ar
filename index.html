@@ -398,7 +398,7 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
       </div>
       <div class="armory-grid" id="armory">
         <button class="gun-btn active" data-w="m416" type="button">M416<small>5.56 AR • 2x</small></button>
-        <button class="gun-btn" data-w="akm" type="button">AKM<small>7.62 AR • 2x</small></button>
+        <button class="gun-btn" data-w="akm" type="button">AK-47<small>7.62 AR • 2x</small></button>
         <button class="gun-btn" data-w="awm" type="button">AWM<small>.300 SNIPER • 3x</small></button>
         <button class="gun-btn" data-w="ump45" type="button">UMP45<small>.45 SMG • 1.5x</small></button>
       </div>
@@ -549,7 +549,7 @@ const WEAPONS={
     recoil:.28,color:'#ff981a',vib:[38],dmgBar:58,rateBar:84,zoomBar:66
   },
   akm:{
-    id:'akm',name:'AKM',cal:'7.62mm AR',mag:30,rate:.155,dmg:1.65,reload:1.55,
+    id:'akm',name:'AK-47',cal:'7.62mm AR',mag:30,rate:.155,dmg:1.65,reload:1.55,
     zoom:2.0,fov:34,scope:'holo',scopeLbl:'2x SCOPE',modes:['AUTO','SINGLE'],
     recoil:.44,color:'#ff6a00',vib:[72],dmgBar:80,rateBar:66,zoomBar:66
   },
@@ -914,16 +914,54 @@ function selectWeapon(id){
 }
 document.querySelectorAll('.gun-btn').forEach(b=>b.onclick=()=>selectWeapon(b.dataset.w));
 
+/* Normalize external GLB guns (already upright via node matrix; yaw +90° points barrel forward along -Z) */
+function mountExternalGun(rawScene,targetLen=8.4){
+  const wrap=new THREE.Group(),pivot=new THREE.Group();
+  rawScene.traverse(o=>{
+    if(!o.isMesh||!o.material)return;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    mats.forEach(m=>{m.side=THREE.DoubleSide;m.needsUpdate=true});
+  });
+  rawScene.rotation.set(0,Math.PI/2,0);
+  pivot.add(rawScene);
+  wrap.add(pivot);
+  wrap.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(wrap);
+  const sz=new V();b.getSize(sz);
+  const sc=targetLen/Math.max(.001,sz.z);
+  pivot.scale.set(sc*1.35,sc,sc);
+  wrap.updateMatrixWorld(true);
+  const b2=new THREE.Box3().setFromObject(wrap);
+  const ctr2=new V();b2.getCenter(ctr2);
+  pivot.position.sub(ctr2);
+  /* Place Tip at the front muzzle (-Z) */
+  const tipNode=new THREE.Object3D();tipNode.name='Tip';
+  tipNode.position.set(0,(b2.max.y-ctr2.y)*.28,-targetLen*.5);
+  wrap.add(tipNode);
+  return wrap;
+}
+
 const loader=new GLTFLoader(),fail=()=>$('err').textContent='3D assets failed to load. Please refresh.';
 loader.load('rifle.glb',g=>{
   const base=g.scene;
-  gunModels.m416=makeSculptedVariant(base,{tint:0xffffff,scale:[1,1,1]});
-  gunModels.akm=makeSculptedVariant(base,{tint:0x8c7058,metalness:.84,roughness:.34,scale:[1.06,1.05,1.03],attachment:'akm'});
+  if(!gunModels.m416){gunModels.m416=makeSculptedVariant(base,{tint:0xffffff,scale:[1,1,1]});gunModels.m416.visible=false;rig.add(gunModels.m416)}
   gunModels.awm=makeSculptedVariant(base,{tint:0x667d5e,metalness:.55,roughness:.44,scale:[.96,.96,1.22],attachment:'scope'});
   gunModels.ump45=makeSculptedVariant(base,{tint:0x6e7c8c,metalness:.8,roughness:.4,scale:[.94,.94,.74],attachment:'suppressor'});
-  Object.values(gunModels).forEach(m=>{m.visible=false;rig.add(m)});
+  [gunModels.awm,gunModels.ump45].forEach(m=>{m.visible=false;rig.add(m)});
   loaded++;selectWeapon(wpnId);
 },undefined,fail);
+loader.load('rifle_416_carbine_realistic.glb',g=>{
+  if(gunModels.m416)rig.remove(gunModels.m416);
+  gunModels.m416=mountExternalGun(g.scene,8.2);
+  gunModels.m416.visible=false;rig.add(gunModels.m416);
+  if(wpnId==='m416')selectWeapon('m416');
+},undefined,()=>{});
+loader.load('rifle_ak_wood_realistic.glb',g=>{
+  if(gunModels.akm)rig.remove(gunModels.akm);
+  gunModels.akm=mountExternalGun(g.scene,8.4);
+  gunModels.akm.visible=false;rig.add(gunModels.akm);
+  if(wpnId==='akm')selectWeapon('akm');
+},undefined,()=>{});
 loader.load('drone.glb',g=>{droneProto=g.scene;loaded++},undefined,fail);
 
 /* ---------- looking around ---------- */

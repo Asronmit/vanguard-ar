@@ -1,10 +1,12 @@
-const CACHE = 'roshvex-bg-v5';
+const CACHE = 'roshvex-bg-v6';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.png',
   './rifle.glb',
+  './rifle_416_carbine_realistic.glb',
+  './rifle_ak_wood_realistic.glb',
   './drone.glb'
 ];
 
