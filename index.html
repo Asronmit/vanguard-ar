@@ -823,113 +823,161 @@ const simGroup=new THREE.Group();simGroup.visible=false;
   world.add(simGroup);
 }
 
-/* Procedural wood-grain PBR texture for authentic AK-47 furniture */
+/* Procedural wood-grain PBR texture matching Image 1 AK-47 furniture */
 function makeWoodTex(){
   const c=document.createElement('canvas');c.width=256;c.height=256;
   const ctx=c.getContext('2d');
-  ctx.fillStyle='#6e3514';ctx.fillRect(0,0,256,256);
+  ctx.fillStyle='#7c4120';ctx.fillRect(0,0,256,256);
   for(let y=0;y<256;y++){
-    const v=Math.sin(y*.18)*14+Math.sin(y*.05)*10+(Math.random()-.5)*12;
-    ctx.fillStyle=`rgb(${Math.max(40,Math.min(155,112+v))|0},${Math.max(20,Math.min(95,54+v*.55))|0},${Math.max(8,Math.min(48,22+v*.3))|0})`;
+    const v=Math.sin(y*.16)*12+Math.sin(y*.05)*9+(Math.random()-.5)*10;
+    ctx.fillStyle=`rgb(${Math.max(60,Math.min(165,126+v))|0},${Math.max(30,Math.min(100,66+v*.55))|0},${Math.max(14,Math.min(54,32+v*.3))|0})`;
     ctx.fillRect(0,y,256,1.5);
   }
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
 }
-const matWoodAK=new THREE.MeshStandardMaterial({map:makeWoodTex(),roughness:.52,metalness:.06});
-const matSteelAK=new THREE.MeshStandardMaterial({color:0x1b2026,metalness:.92,roughness:.28});
-const matBakelite=new THREE.MeshStandardMaterial({color:0x5e2c14,metalness:.18,roughness:.42});
-const matOliveAWM=new THREE.MeshStandardMaterial({color:0x3c4c34,metalness:.14,roughness:.58});
-const matSniperSteel=new THREE.MeshStandardMaterial({color:0x14171c,metalness:.92,roughness:.24});
-const matUmpPoly=new THREE.MeshStandardMaterial({color:0x1c2026,metalness:.26,roughness:.6});
-const matMachined=new THREE.MeshStandardMaterial({color:0x161a20,metalness:.9,roughness:.22});
-const matOpticGlass=new THREE.MeshStandardMaterial({color:0x14303a,emissive:0x061820,metalness:.96,roughness:.06});
-const matBrass=new THREE.MeshStandardMaterial({color:0xd89b3c,metalness:.84,roughness:.28});
+const matWoodAK=new THREE.MeshStandardMaterial({map:makeWoodTex(),roughness:.46,metalness:.06});
+const matSteelAK=new THREE.MeshStandardMaterial({color:0x232830,metalness:.88,roughness:.32});
+const matMagAK=new THREE.MeshStandardMaterial({color:0x2b3038,metalness:.84,roughness:.36});
+const matGripAK=new THREE.MeshStandardMaterial({color:0x3a322c,metalness:.14,roughness:.64});
+const matBlackMatte=new THREE.MeshStandardMaterial({color:0x171a20,metalness:.42,roughness:.52});
+const matBlackMetal=new THREE.MeshStandardMaterial({color:0x1d2128,metalness:.88,roughness:.3});
+const matSilverSteel=new THREE.MeshStandardMaterial({color:0x9aa4b0,metalness:.94,roughness:.24});
+const matOliveEBR=new THREE.MeshStandardMaterial({color:0x6d7c38,metalness:.62,roughness:.34});
+const matSteelMag=new THREE.MeshStandardMaterial({color:0x78808a,metalness:.85,roughness:.32});
+const matOpticGlass=new THREE.MeshStandardMaterial({color:0x102832,emissive:0x041218,metalness:.96,roughness:.06});
 
-/* Kitbash razor-sharp hard-surface PUBG variants directly from rifle.glb's 140+ named mechanical parts */
+/* Helper: smooth beveled extruded 2D profile (centered in X thickness) */
+function extrudeProfile(pts,depth,mat,bevel=.025){
+  const sh=new THREE.Shape();
+  pts.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));
+  sh.closePath();
+  const geo=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:4,curveSegments:12});
+  geo.translate(0,0,-depth/2);
+  geo.rotateY(Math.PI/2); /* shape X becomes -Z (forward), depth becomes X (thickness) */
+  return new THREE.Mesh(geo,mat);
+}
+
+/* Build authentic Image-1 AK-47 with beveled wood stock/handguard, curved ribbed steel mag, gas tube & front sight tower */
+function buildRealisticAK47(){
+  const g=new THREE.Group();
+  /* 1. Contoured Walnut Wood Buttstock (Image 1) */
+  g.add(extrudeProfile([[-2.25,.14],[-3.95,.02],[-3.95,-.66],[-2.25,-.24]],.24,matWoodAK,.035));
+  const buttPlate=new THREE.Mesh(new THREE.BoxGeometry(.26,.72,.08),matSteelAK);buttPlate.position.set(0,-.32,3.97);g.add(buttPlate);
+  const sling=new THREE.Mesh(new THREE.TorusGeometry(.09,.018,8,16),matSteelAK);sling.position.set(0,-.62,3.62);sling.rotation.y=Math.PI/2;g.add(sling);
+
+  /* 2. Stamped Matte-Black Steel Receiver + Rounded Top Dust Cover */
+  g.add(extrudeProfile([[.15,.22],[-2.28,.22],[-2.28,-.26],[.15,-.26]],.34,matSteelAK,.02));
+  const dust=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,2.25,20,1,false,0,Math.PI),matSteelAK);
+  dust.rotation.z=Math.PI/2;dust.rotation.y=Math.PI/2;dust.position.set(0,.22,1.1);g.add(dust);
+  const rearSight=new THREE.Mesh(new THREE.BoxGeometry(.26,.16,.55),matSteelAK);rearSight.position.set(0,.34,-.18);g.add(rearSight);
+
+  /* 3. Angled Dark Grip + Trigger Guard + Curved Trigger */
+  g.add(extrudeProfile([[-1.35,-.24],[-1.72,-.24],[-2.02,-1.12],[-1.58,-1.16]],.24,matGripAK,.03));
+  const tguard=new THREE.Mesh(new THREE.BoxGeometry(.12,.04,.55),matSteelAK);tguard.position.set(0,-.52,1.18);g.add(tguard);
+  const trig=new THREE.Mesh(new THREE.BoxGeometry(.05,.24,.06),matSilverSteel);trig.position.set(0,-.38,1.22);trig.rotation.x=.3;g.add(trig);
+
+  /* 4. Contoured Walnut Wood Handguard (Upper + Lower) */
+  g.add(extrudeProfile([[1.55,.26],[.18,.26],[.18,-.22],[1.55,-.14]],.30,matWoodAK,.04));
+  const band1=new THREE.Mesh(new THREE.BoxGeometry(.34,.42,.08),matSteelAK);band1.position.set(0,.04,-1.56);g.add(band1);
+
+  /* 5. Barrel + Gas Tube + Angled Gas Block + Front Sight Tower + Cleaning Rod + Slant Brake */
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.062,.072,2.75,24),matSteelAK);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-2.85);g.add(barrel);
+  const gasTube=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.15,20),matSteelAK);gasTube.rotation.x=Math.PI/2;gasTube.position.set(0,.22,-2.1);g.add(gasTube);
+  const gasBlock=extrudeProfile([[2.72,.28],[2.42,.28],[2.62,-.04],[2.84,-.04]],.14,matSteelAK,.015);g.add(gasBlock);
+  const frontTower=extrudeProfile([[3.88,.54],[3.74,.54],[3.66,-.04],[3.94,-.04]],.12,matSteelAK,.012);g.add(frontTower);
+  const rod=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,2.2,12),matSilverSteel);rod.rotation.x=Math.PI/2;rod.position.set(0,-.11,-2.65);g.add(rod);
+  const brake=new THREE.Mesh(new THREE.CylinderGeometry(.08,.075,.34,20),matSteelAK);brake.rotation.x=Math.PI/2;brake.position.set(0,.02,-4.3);g.add(brake);
+
+  /* 6. Iconic Curved Ribbed Steel Banana Magazine (Image 1) */
+  const magG=new THREE.Group();magG.name='Mag';
+  magG.add(extrudeProfile([[.14,-.22],[-.44,-.22],[-.28,-.85],[.02,-1.45],[.48,-1.95],[.92,-1.68],[.54,-1.2],[.26,-.72]],.22,matMagAK,.02));
+  magG.add(extrudeProfile([[.06,-.32],[-.32,-.32],[-.18,-.88],[.08,-1.4],[.52,-1.84],[.74,-1.68],[.42,-1.22],[.18,-.74]],.27,matSteelAK,.01));
+  g.add(magG);
+
+  /* 7. Bolt Carrier Slide + Muzzle Tip */
+  const slide=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.52),matSilverSteel);slide.name='Slide';slide.position.set(.2,.14,.55);g.add(slide);
+  const tipNode=new THREE.Object3D();tipNode.name='Tip';tipNode.position.set(0,.02,-4.48);g.add(tipNode);
+  return g;
+}
+
+/* Build tactical cylindrical optic scope (used on Image-2 M416 & Image-3 Sniper) */
+function makeTacticalScope(len=2.2,big=true){
+  const sg=new THREE.Group();
+  const tube=new THREE.Mesh(new THREE.CylinderGeometry(big?.11:.095,big?.11:.095,len,32),matBlackMetal);tube.rotation.x=Math.PI/2;sg.add(tube);
+  const front=new THREE.Mesh(new THREE.CylinderGeometry(big?.19:.135,big?.115:.1,len*.36,32),matBlackMetal);front.rotation.x=Math.PI/2;front.position.z=-len*.62;sg.add(front);
+  const back=new THREE.Mesh(new THREE.CylinderGeometry(big?.13:.11,big?.16:.125,len*.26,32),matBlackMetal);back.rotation.x=Math.PI/2;back.position.z=len*.56;sg.add(back);
+  const lens=new THREE.Mesh(new THREE.CylinderGeometry(big?.125:.1,big?.125:.1,.02,32),matOpticGlass);lens.rotation.x=Math.PI/2;lens.position.z=len*.69;sg.add(lens);
+  [-len*.25,len*.25].forEach(z=>{const ring=new THREE.Mesh(new THREE.CylinderGeometry(big?.14:.12,big?.14:.12,.16,24),matBlackMatte);ring.rotation.x=Math.PI/2;ring.position.z=z;sg.add(ring)});
+  const turret=new THREE.Mesh(new THREE.CylinderGeometry(big?.065:.045,big?.065:.045,.16,20),matBlackMatte);turret.position.y=big?.15:.12;sg.add(turret);
+  if(big){
+    const sideT=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.16,20),matBlackMatte);sideT.rotation.z=Math.PI/2;sideT.position.x=.14;sg.add(sideT);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.04,24),matBlackMatte);cap.position.set(0,.22,-len*.76);cap.rotation.x=.45;sg.add(cap);
+  }
+  return sg;
+}
+
+/* Kitbash Image-2 All-Black M416, Image-1 AK-47, Image-3 Olive-Green Sniper, and UMP45 */
+const HIDE_HOLO=/^(sight|hood|lens|mount|riser|turret|dot|emitter|window|wall|sill|buis)/i;
 function makeHardSurfaceGun(baseScene,kind){
+  if(kind==='akm')return buildRealisticAK47();
+
   const clone=baseScene.clone(true);
   const tipNode=clone.getObjectByName('Tip');
   const magNode=clone.getObjectByName('Mag');
 
   if(kind==='m416'){
-    /* Crisp original hard-surface M416 carbine with red-dot optic */
-    return clone;
-  }
-
-  if(kind==='akm'){
-    /* AK-47: Real walnut wood stock/handguard/grip + blued steel receiver + classic iron sights + Bakelite mag */
-    const hideSight=/^(sight|hood|lens|mount|riser|turret|dot|emitter|window)/i;
-    const woodPart=/^(stock|pad|tube|hand|guard|mlok|grip|tex)/i;
-    const steelPart=/^(upper|lower|barrel|brake|gas|rail|bolt|charge|cover|deflect|assist|pin|catch|release|selector|selpin|nut|castle)/i;
+    /* Image 2: ALL-BLACK matte HK416 carbine + brushed silver bolt/trigger/port + cylindrical 2x optic */
     clone.traverse(o=>{
-      if(hideSight.test(o.name)){o.visible=false;return}
+      if(HIDE_HOLO.test(o.name)){o.visible=false;return}
       if(!o.isMesh)return;
-      if(woodPart.test(o.name))o.material=matWoodAK;
-      else if(steelPart.test(o.name))o.material=matSteelAK;
+      if(/^(trigger|bolt|deflect|portcut|pin|selector|selpin|catch|release|assist)/i.test(o.name))o.material=matSilverSteel;
+      else if(/^(barrel|brake|gas|rail|upper|lower|tube|castle|nut|charge)/i.test(o.name))o.material=matBlackMetal;
+      else if(!/^(support|trigarm|trigcuff|trigknuckle)/i.test(o.name))o.material=matBlackMatte;
     });
-    if(magNode){
-      magNode.traverse(o=>{if(o.isMesh)o.material=matBakelite});
-      magNode.scale.set(1.04,1.28,1.12);
-      magNode.rotation.x=-.18;
-    }
-    clone.scale.set(1.04,1.03,1.02);
+    const upper=clone.getObjectByName('upper')||clone;
+    const ub=new THREE.Box3().setFromObject(upper),sp=new V();ub.getCenter(sp);
+    const optic=makeTacticalScope(1.25,false);optic.position.set(sp.x,ub.max.y+.24,sp.z-.15);clone.add(optic);
     return clone;
   }
 
   if(kind==='awm'){
-    /* AWM .300 Magnum Sniper: Olive-drab chassis + matte black fluted long barrel + machined 3x sniper scope + 5-rd flush mag */
-    const hideSight=/^(sight|hood|lens|mount|riser|turret|dot|emitter|window|buis)/i;
-    const olivePart=/^(stock|pad|lower|hand|guard|mlok|grip|tex)/i;
-    const steelPart=/^(upper|barrel|brake|gas|rail|bolt|charge|cover|deflect|assist|tube|castle|nut)/i;
+    /* Image 3: Metallic olive-green anodized tactical chassis + straight grey steel box mag + large sniper scope */
+    const olivePart=/^(lower|hand|guard|mlok|stock|pad|tube|railbase)/i;
+    const blackPart=/^(upper|barrel|brake|gas|rail|grip|tex|cover|assist|castle|nut|charge)/i;
     clone.traverse(o=>{
-      if(hideSight.test(o.name)){o.visible=false;return}
+      if(HIDE_HOLO.test(o.name)){o.visible=false;return}
       if(!o.isMesh)return;
-      if(olivePart.test(o.name))o.material=matOliveAWM;
-      else if(steelPart.test(o.name))o.material=matSniperSteel;
+      if(olivePart.test(o.name))o.material=matOliveEBR;
+      else if(blackPart.test(o.name))o.material=matBlackMetal;
     });
     if(magNode){
-      magNode.traverse(o=>{if(o.isMesh)o.material=matSniperSteel});
-      magNode.scale.set(.95,.52,.95);
+      magNode.traverse(o=>{if(o.isMesh)o.material=matSteelMag});
+      magNode.scale.set(.95,.62,1.02);
     }
-    clone.scale.set(.96,.96,1.16);
-    /* Mount smooth 32-segment machined 3x Sniper Scope cleanly over the upper rail */
-    const sightRef=clone.getObjectByName('Sight')||clone.getObjectByName('upper');
-    const sp=new V(0,.95,-.4);
-    if(sightRef){const b=new THREE.Box3().setFromObject(sightRef);b.getCenter(sp);sp.y=b.max.y+.18}
-    const scopeG=new THREE.Group();
-    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,2.2,32),matMachined);tube.rotation.x=Math.PI/2;scopeG.add(tube);
-    const front=new THREE.Mesh(new THREE.CylinderGeometry(.185,.115,.85,32),matMachined);front.rotation.x=Math.PI/2;front.position.z=-1.45;scopeG.add(front);
-    const back=new THREE.Mesh(new THREE.CylinderGeometry(.13,.155,.55,32),matMachined);back.rotation.x=Math.PI/2;back.position.z=1.32;scopeG.add(back);
-    const lens=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.02,32),matOpticGlass);lens.rotation.x=Math.PI/2;lens.position.z=1.6;scopeG.add(lens);
-    [-.55,.55].forEach(z=>{const ring=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.16,24),matSniperSteel);ring.rotation.x=Math.PI/2;ring.position.z=z;scopeG.add(ring)});
-    const turret=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.15,20),matBrass);turret.position.y=.14;scopeG.add(turret);
-    scopeG.position.copy(sp);
-    clone.add(scopeG);
-    /* Precision extended sniper barrel + muzzle brake */
+    clone.scale.set(.96,.96,1.14);
+    const upper=clone.getObjectByName('upper')||clone;
+    const ub=new THREE.Box3().setFromObject(upper),sp=new V();ub.getCenter(sp);
+    const scope=makeTacticalScope(2.35,true);scope.position.set(sp.x,ub.max.y+.3,sp.z-.25);clone.add(scope);
     if(tipNode){
-      const ext=new THREE.Mesh(new THREE.CylinderGeometry(.06,.075,1.5,24),matSniperSteel);
-      ext.rotation.x=Math.PI/2;ext.position.copy(tipNode.position).add(new V(0,0,-.75));clone.add(ext);
-      const brake=new THREE.Mesh(new THREE.BoxGeometry(.18,.15,.42),matMachined);
-      brake.position.copy(tipNode.position).add(new V(0,0,-1.55));clone.add(brake);
-      tipNode.position.z-=1.75;
+      const ext=new THREE.Mesh(new THREE.CylinderGeometry(.06,.072,1.35,24),matBlackMetal);
+      ext.rotation.x=Math.PI/2;ext.position.copy(tipNode.position).add(new V(0,0,-.68));clone.add(ext);
+      const brake=new THREE.Mesh(new THREE.BoxGeometry(.18,.15,.42),matBlackMatte);
+      brake.position.copy(tipNode.position).add(new V(0,0,-1.4));clone.add(brake);
+      tipNode.position.z-=1.6;
     }
     return clone;
   }
 
   if(kind==='ump45'){
-    /* UMP45 Tactical SMG: Compact matte polymer CQB frame + smooth 32-seg suppressor + straight .45 stick mag */
     clone.traverse(o=>{
       if(/^(brake|flare|gas)/i.test(o.name)){o.visible=false;return}
       if(!o.isMesh)return;
-      if(/^(upper|lower|stock|hand|guard|mlok|grip)/i.test(o.name))o.material=matUmpPoly;
+      if(/^(upper|lower|stock|hand|guard|mlok|grip)/i.test(o.name))o.material=matBlackMatte;
     });
-    if(magNode){
-      magNode.traverse(o=>{if(o.isMesh)o.material=matSniperSteel});
-      magNode.scale.set(.76,1.3,.68);
-    }
+    if(magNode){magNode.traverse(o=>{if(o.isMesh)o.material=matBlackMetal});magNode.scale.set(.76,1.3,.68)}
     clone.scale.set(.94,.94,.76);
     if(tipNode){
-      const sup=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,1.45,32),matMachined);
+      const sup=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,1.45,32),matBlackMetal);
       sup.rotation.x=Math.PI/2;sup.position.copy(tipNode.position).add(new V(0,0,-.68));clone.add(sup);
       tipNode.position.z-=1.38;
     }
