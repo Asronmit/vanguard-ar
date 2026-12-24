@@ -197,27 +197,19 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
   font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--gold);letter-spacing:2px;
   background:rgba(0,0,0,.76);padding:2px 10px;border:1px solid rgba(242,169,0,.4);
 }
-/* PUBG 2x / 1.5x Tactical Scope Overlay */
+/* Realistic EOTech / PUBG Holographic Sight (Open live background view all around the housing!) */
 #scope-holo{
-  background:radial-gradient(circle at center,rgba(14,26,22,.03) 0%,rgba(6,12,12,.14) 24%,rgba(0,0,0,.82) 25.5%,rgba(0,0,0,.92) 100%);
+  inset:0;pointer-events:none;z-index:1;
+  display:flex;align-items:center;justify-content:center;
 }
-#scope-holo .hring{
-  position:absolute;left:50%;top:50%;width:min(50vh,50vw);height:min(50vh,50vw);
-  transform:translate(-50%,-50%);border-radius:50%;
-  border:7px solid #181c22;box-shadow:inset 0 0 32px rgba(0,0,0,.78),0 0 0 2px #000;
-}
-#scope-holo .hret{
-  position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;
-  border:2px solid rgba(56,232,128,.88);box-shadow:0 0 8px rgba(56,232,128,.45);
-}
-#scope-holo .hdot{
-  position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;
-  background:#38e880;box-shadow:0 0 10px #38e880;
+#scope-holo svg{
+  width:min(54vw,430px);height:auto;max-height:58vh;
+  filter:drop-shadow(0 10px 26px rgba(0,0,0,.78));
 }
 #holo-info{
-  position:absolute;left:50%;top:calc(50% + min(19vh,19vw));transform:translateX(-50%);
-  font-family:'Share Tech Mono',monospace;font-size:11px;color:#38e880;letter-spacing:2px;
-  background:rgba(0,0,0,.7);padding:2px 9px;border:1px solid rgba(56,232,128,.35);
+  position:absolute;left:50%;top:calc(50% + min(28vh,205px));transform:translateX(-50%);
+  font-family:'Share Tech Mono',monospace;font-size:11px;color:#ff4d5a;letter-spacing:2px;
+  background:rgba(10,12,16,.76);padding:2px 10px;border:1px solid rgba(255,60,76,.4);
 }
 
 /* PUBG Top Compass Bar */
@@ -485,8 +477,50 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
     <div id="scope-info">3.0x MAGNUM // RANGE --M</div>
   </div>
   <div id="scope-holo" hidden>
-    <div class="hring"></div><div class="hret"></div><div class="hdot"></div>
-    <div id="holo-info">2.0x OPTIC</div>
+    <svg viewBox="0 -35 420 330" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="hBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2c313a"/>
+          <stop offset="50%" stop-color="#191d24"/>
+          <stop offset="100%" stop-color="#0e1116"/>
+        </linearGradient>
+        <linearGradient id="hGlass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="rgba(120,210,255,0.09)"/>
+          <stop offset="50%" stop-color="rgba(255,255,255,0.01)"/>
+          <stop offset="100%" stop-color="rgba(80,180,220,0.07)"/>
+        </linearGradient>
+        <filter id="hGlow"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <!-- Outer EOTech protective matte-metal hood (hollow center shows live camera!) -->
+      <path fill-rule="evenodd" clip-rule="evenodd"
+        d="M52 28 C52 14 64 4 80 4 H340 C356 4 368 14 368 28 L382 222 C383 238 372 250 356 250 H64 C48 250 37 238 38 222 Z
+           M86 38 C76 38 70 45 70 55 L64 202 C64 212 72 220 82 220 H338 C348 220 356 212 356 202 L350 55 C350 45 344 38 334 38 Z"
+        fill="url(#hBody)" stroke="#424a57" stroke-width="2"/>
+      <!-- Inner recessed bezel -->
+      <path d="M84 34 H336 C348 34 355 42 356 54 L362 204 C362 216 353 225 340 225 H80 C67 225 58 216 58 204 L64 54 C65 42 72 34 84 34 Z"
+        fill="url(#hGlass)" stroke="#090b0f" stroke-width="6"/>
+      <!-- Lower Picatinny mount & brightness buttons -->
+      <path d="M88 250 H332 L344 294 C346 302 340 308 332 308 H88 C80 308 74 302 76 294 Z" fill="url(#hBody)" stroke="#323944" stroke-width="2"/>
+      <rect x="132" y="264" width="32" height="16" rx="3" fill="#101318" stroke="#454e5c"/>
+      <rect x="172" y="264" width="32" height="16" rx="3" fill="#101318" stroke="#454e5c"/>
+      <rect x="216" y="264" width="44" height="16" rx="3" fill="#101318" stroke="#454e5c"/>
+      <text x="148" y="276" fill="#9aa4b2" font-size="11" font-family="monospace" text-anchor="middle">▲</text>
+      <text x="188" y="276" fill="#9aa4b2" font-size="11" font-family="monospace" text-anchor="middle">▼</text>
+      <text x="238" y="276" fill="#9aa4b2" font-size="10" font-family="monospace" text-anchor="middle">NV</text>
+      <!-- Side mounting screws -->
+      <circle cx="52" cy="140" r="6" fill="#12151b" stroke="#4c5563" stroke-width="1.5"/>
+      <circle cx="368" cy="140" r="6" fill="#12151b" stroke="#4c5563" stroke-width="1.5"/>
+      <!-- Iconic EOTech Holographic Red Reticle (65-MOA ring + 4 cardinal ticks + 1-MOA center dot) -->
+      <g filter="url(#hGlow)" stroke="#ff2638" stroke-linecap="round">
+        <circle cx="210" cy="130" r="30" stroke-width="2.2" stroke-dasharray="38 9"/>
+        <line x1="210" y1="88" x2="210" y2="103" stroke-width="2.4"/>
+        <line x1="210" y1="157" x2="210" y2="172" stroke-width="2.4"/>
+        <line x1="168" y1="130" x2="183" y2="130" stroke-width="2.4"/>
+        <line x1="237" y1="130" x2="252" y2="130" stroke-width="2.4"/>
+        <circle cx="210" cy="130" r="2.6" fill="#ff3848" stroke="none"/>
+      </g>
+    </svg>
+    <div id="holo-info">HOLO SIGHT // M416</div>
   </div>
 
   <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="c"></i></div>
