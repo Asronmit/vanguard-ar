@@ -197,19 +197,20 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
   font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--gold);letter-spacing:2px;
   background:rgba(0,0,0,.76);padding:2px 10px;border:1px solid rgba(242,169,0,.4);
 }
-/* Realistic EOTech / PUBG Holographic Sight (Open live background view all around the housing!) */
+/* Realistic EOTech / PUBG Holographic Sight — seated directly on top of the 3D gun receiver with live recoil! */
 #scope-holo{
-  inset:0;pointer-events:none;z-index:1;
+  inset:0;pointer-events:none;z-index:2;
   display:flex;align-items:center;justify-content:center;
+  will-change:transform;
 }
 #scope-holo svg{
-  width:min(54vw,430px);height:auto;max-height:58vh;
-  filter:drop-shadow(0 10px 26px rgba(0,0,0,.78));
+  width:min(36vw,295px);height:auto;max-height:42vh;
+  filter:drop-shadow(0 8px 20px rgba(0,0,0,.85));
 }
 #holo-info{
-  position:absolute;left:50%;top:calc(50% + min(28vh,205px));transform:translateX(-50%);
-  font-family:'Share Tech Mono',monospace;font-size:11px;color:#ff4d5a;letter-spacing:2px;
-  background:rgba(10,12,16,.76);padding:2px 10px;border:1px solid rgba(255,60,76,.4);
+  position:absolute;left:50%;top:calc(50% + min(22vh,152px));transform:translateX(-50%);
+  font-family:'Share Tech Mono',monospace;font-size:10px;color:#ff4d5a;letter-spacing:2px;
+  background:rgba(10,12,16,.78);padding:2px 9px;border:1px solid rgba(255,60,76,.42);
 }
 
 /* PUBG Top Compass Bar */
@@ -606,23 +607,23 @@ const rnd=(a,b)=>a+Math.random()*(b-a),clock=()=>performance.now()/1000;
 const WEAPONS={
   m416:{
     id:'m416',name:'M416',cal:'5.56mm AR',mag:30,rate:.11,dmg:1.05,reload:1.3,
-    zoom:2.0,fov:33,scope:'holo',scopeLbl:'2x SCOPE',modes:['AUTO','BURST'],
-    recoil:.28,color:'#ff981a',vib:[38],dmgBar:58,rateBar:84,zoomBar:66
+    zoom:2.0,fov:33,scope:'holo',scopeLbl:'2x HOLO',modes:['AUTO','BURST'],
+    recoil:.34,climb:.022,sway:.008,color:'#ff981a',vib:[42],dmgBar:58,rateBar:84,zoomBar:66
   },
   akm:{
     id:'akm',name:'AK-47',cal:'7.62mm AR',mag:30,rate:.155,dmg:1.65,reload:1.55,
-    zoom:2.0,fov:34,scope:'holo',scopeLbl:'2x SCOPE',modes:['AUTO','SINGLE'],
-    recoil:.44,color:'#ff6a00',vib:[72],dmgBar:80,rateBar:66,zoomBar:66
+    zoom:2.0,fov:34,scope:'holo',scopeLbl:'2x HOLO',modes:['AUTO','SINGLE'],
+    recoil:.54,climb:.044,sway:.022,color:'#ff6a00',vib:[80],dmgBar:80,rateBar:66,zoomBar:66
   },
   awm:{
     id:'awm',name:'AWM',cal:'.300 MAGNUM',mag:5,rate:1.15,dmg:5.0,reload:2.1,
     zoom:3.0,fov:21,scope:'sniper',scopeLbl:'3x SNIPER',modes:['BOLT'],
-    recoil:.68,color:'#00e5ff',vib:[145,110,45,70,55],dmgBar:100,rateBar:24,zoomBar:100
+    recoil:.82,climb:.078,sway:.015,color:'#00e5ff',vib:[155,110,48,70,58],dmgBar:100,rateBar:24,zoomBar:100
   },
   ump45:{
     id:'ump45',name:'UMP45',cal:'.45 ACP SMG',mag:25,rate:.085,dmg:.85,reload:1.15,
     zoom:1.5,fov:44,scope:'holo',scopeLbl:'1.5x HOLO',modes:['AUTO','BURST'],
-    recoil:.18,color:'#ffd04d',vib:[24],dmgBar:44,rateBar:96,zoomBar:48
+    recoil:.22,climb:.012,sway:.006,color:'#ffd04d',vib:[26],dmgBar:44,rateBar:96,zoomBar:48
   }
 };
 let wpnId='m416',wModeIdx=0;
@@ -1551,8 +1552,8 @@ async function loadDetector(){
   try{
     if(window.TEST_DETECTOR)detector=window.TEST_DETECTOR;
     else{const m=await import(VISION+'/vision_bundle.mjs'),files=await m.FilesetResolver.forVisionTasks(VISION+'/wasm');
-      /* Lower scoreThreshold (0.26) covers a wider battlefield area & farther enemies */
-      detector=await m.ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',scoreThreshold:.26,categoryAllowlist:['person']})}
+      /* Lower scoreThreshold (0.24) covers a much larger battlefield area & distant enemies */
+      detector=await m.ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',scoreThreshold:.24,categoryAllowlist:['person']})}
     noDetector=false;
   }catch(e){noDetector=true}
   loading=false;
@@ -1805,8 +1806,12 @@ function reload(){
 function fireOnce(){
   const t=clock(),w=curWpn();
   if(ammo<=0){reload();burstLeft=0;return}
-  lastShot=shotT=t;ammo--;shotsFired++;shake=Math.min(1,shake+w.recoil*.42);
-  recZ=Math.min(.9,recZ+w.recoil*.75);recPitch=Math.min(.28,recPitch+w.recoil*.24);recRoll=(Math.random()-.5)*w.recoil*.12;
+  lastShot=shotT=t;ammo--;shotsFired++;shake=Math.min(1,shake+w.recoil*.48);
+  /* Real per-gun recoil: backward kick + muzzle climb + horizontal sway + synchronized haptic vibration */
+  recZ=Math.min(1.1,recZ+w.recoil*.85);
+  recPitch=Math.min(.36,recPitch+w.recoil*.32);
+  recRoll=(Math.random()-.5)*w.recoil*.16;
+  if(!sensor){pitch=Math.min(1.2,pitch+w.climb);yaw+=(Math.random()-.5)*w.sway}
   gunshot(1,w.id);muzzlefx(w.id);vib(w.vib);
   if(solo){
     const d=target();
@@ -1845,7 +1850,7 @@ function throwGrenade(){
       explode(fwd,1.45,0xff6a00);vib([180,50,120,40,80]);
       if(solo){[...drones].forEach(d=>{if(d.dist<19)kill(d)});bolts.forEach(b=>world.remove(b));bolts=[]}
       else{
-        const close=enemies().some(x=>{const w=where(x.p);return w&&w.dist<25})||enemyAimed();
+        const close=enemies().some(x=>{const w=where(x.p);return w&&w.dist<35})||enemyAimed();
         if(close){me.hits+=2;score+=200;showHitmarker(true);sfxKill(2);floatPopup('+200 FRAG!','#ff981a');push();refresh()}
         else logFeed('FRAG DETONATED','good');
       }
@@ -1948,8 +1953,11 @@ R.setAnimationLoop(()=>{
   if(showSniper){
     const tg=solo?target():null;
     $('scope-info').textContent='3.0x MAGNUM // RANGE '+(tg?Math.round(tg.dist)+'M':'--M');
+    $('scope-sniper').style.transform=`translateY(${(-recPitch*80).toFixed(1)}px) scale(${(1+recZ*.05).toFixed(3)})`;
   }else if(showHolo){
-    $('holo-info').textContent=w.zoom.toFixed(1)+'x OPTIC // '+w.name;
+    $('holo-info').textContent=w.zoom.toFixed(1)+'x HOLO // '+w.name;
+    /* Holo sight kicks & recoils physically with the 3D gun underneath it */
+    $('scope-holo').style.transform=`translate(${(recRoll*65).toFixed(1)}px,${(-recPitch*115).toFixed(1)}px) scale(${(1+recZ*.07).toFixed(3)}) rotate(${(recRoll*14).toFixed(2)}deg)`;
   }
 
   if(!paused){
@@ -1978,9 +1986,10 @@ R.setAnimationLoop(()=>{
   if(playing){R.render(world,eye)}
   const home=screen==='home';
   if(document.hidden)return;
-  if((home||playing)&&!scoped){
+  const decay=Math.exp(-dt*13);recZ*=decay;recPitch*=decay;recRoll*=decay;
+  /* Keep 3D gun body visible right underneath the EOTech Holo Sight; hide only in full-screen 3x Sniper lens */
+  if((home||playing)&&!showSniper){
     ads+=((aiming&&playing&&!reloadAt?1:0)-ads)*Math.min(1,dt*12);
-    const decay=Math.exp(-dt*14);recZ*=decay;recPitch*=decay;recRoll*=decay;
     const hh=Math.tan(25*Math.PI/180),asp=W/H,a=t-shotT,kick=a<.11?Math.sin(a/.11*Math.PI):0;
     const l=reloadAt?1-(reloadAt-t)/w.reload:1,r=l<1?Math.min(1,Math.sin(Math.max(0,l)*Math.PI)*2):0;
     if(bolt)bolt.position.z=kick*.48;
@@ -1988,7 +1997,6 @@ R.setAnimationLoop(()=>{
     flash.color.set(0xffcf86);
     flash.intensity=a<.045?(w.id==='ump45'?18:w.id==='awm'?85:58):0;
     if(home){
-      /* Hide first-person arms/hands on the Home Armory showcase so only the clean rifle floats inside the frame */
       if(activeGunObj)activeGunObj.traverse(o=>{if(/^(support|trig$|trigarm|trigcuff|trigknuckle)/i.test(o.name))o.visible=false});
       const b=$('hero').getBoundingClientRect(),d=16,wh=hh*d,ux=(b.left+b.width/2)/W*2-1,uy=1-(b.top+b.height/2)/H*2;
       const sc=Math.min(b.width/W*2*wh*asp/10.2,b.height/H*2*wh/3.8);
@@ -1999,14 +2007,15 @@ R.setAnimationLoop(()=>{
       if(activeGunObj)activeGunObj.traverse(o=>{if(/^(support|trig$|trigarm|trigcuff|trigknuckle)/i.test(o.name))o.visible=true});
       const d=6,wh=hh*d,sc=Math.min(1,asp*.75+.2);
       const hip=new V(wh*asp*(asp>1?.34:.42),-wh*.72+Math.sin(t*2.4)*.025-r*.5,-d);
-      const aim=new V(0,-1.18*sc,-d+1.25);
+      /* Seated low-center under the EOTech Holo mount so the real 3D gun body stays attached & recoiling without blocking the glass */
+      const aim=new V(0,-2.05*sc,-d+1.05);
       rig.scale.setScalar(sc);rig.position.lerpVectors(hip,aim,ads);
-      rig.position.z+=recZ;rig.position.y+=recZ*.12;
+      rig.position.z+=recZ;rig.position.y+=recZ*.14;
       rig.rotation.set((.06+r*.35)*(1-ads)+recPitch,.2*(1-ads)+r*.4,r*.8+recRoll);
     }
     flash.position.copy(rig.position).add(new V(-1,1,-3));
     R.clearDepth();R.render(view,gcam);
-  }else if(playing&&scoped){
+  }else if(playing&&showSniper){
     ads+=((aiming&&!reloadAt?1:0)-ads)*Math.min(1,dt*12);
   }
   drawfx();
