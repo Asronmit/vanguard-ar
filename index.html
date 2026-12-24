@@ -260,8 +260,19 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
 }
 #combo{
   left:50%;top:calc(env(safe-area-inset-top) + 100px);transform:translateX(-50%);z-index:3;
-  font-family:Teko,sans-serif;font-size:24px;color:var(--gold);text-shadow:0 2px 10px rgba(0,0,0,.9);pointer-events:none;
+  font-family:Teko,sans-serif;font-size:26px;color:var(--gold);text-shadow:0 2px 12px rgba(0,0,0,.95);pointer-events:none;
 }
+#buffbar{
+  left:50%;top:calc(env(safe-area-inset-top) + 130px);transform:translateX(-50%);z-index:3;
+  display:flex;gap:8px;pointer-events:none;
+}
+.buff-pill{
+  font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1.4px;
+  padding:2px 10px;background:rgba(242,169,0,.22);border:1px solid var(--gold);color:var(--gold-bright);
+}
+.dtag.gold .dhp i{background:#ffd700}
+.dtag.boss .dhp i{background:#ff1e42}
+.dtag.boss small{color:#ff6b7d;font-weight:900}
 #teams{
   left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 70px);z-index:3;
   width:min(62vw,340px);display:flex;gap:14px;font-family:'Share Tech Mono',monospace;font-size:11px;
@@ -545,6 +556,7 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
   </div>
   <div id="banner" hidden></div>
   <div id="combo" hidden></div>
+  <div id="buffbar"></div>
   <div id="teams">
     <div><span id="nr"></span><div class="bar"><i id="hr" class="red"></i></div></div>
     <div><span id="nb"></span><div class="bar"><i id="hb" class="blue"></i></div></div>
@@ -1217,38 +1229,54 @@ addEventListener('pointermove',e=>{
 });
 addEventListener('pointerup',()=>drag=null);
 
-/* ---------- drones + 3D grenades ---------- */
+/* ---------- Solo Ops: Front-Arc Combat (no dizzy 360° spinning!), Gold Bonus Drones, Boss Waves, Power-Ups & Crits ---------- */
 const DRONE_CLASSES=[
-  {cls:'scout',label:'SCOUT',scale:1.28,hp:2,pts:100,color:0x00e5ff,spin:[.26,.42],fire:[2.1,3.3],burst:1,dmg:5},
-  {cls:'assault',label:'ASSAULT',scale:1.6,hp:3,pts:150,color:0xff981a,spin:[.14,.28],fire:[2.3,3.6],burst:1,dmg:7},
-  {cls:'heavy',label:'HEAVY',scale:2.1,hp:5,pts:300,color:0xff2846,spin:[.08,.16],fire:[2.8,4.2],burst:2,dmg:8}
+  {cls:'scout',label:'SCOUT',scale:1.28,hp:2,pts:100,color:0x00e5ff,spin:[.28,.44],fire:[2.1,3.2],burst:1,dmg:5},
+  {cls:'assault',label:'ASSAULT',scale:1.6,hp:3,pts:150,color:0xff981a,spin:[.18,.32],fire:[2.3,3.5],burst:1,dmg:7},
+  {cls:'heavy',label:'HEAVY',scale:2.05,hp:5,pts:300,color:0xff2846,spin:[.12,.22],fire:[2.7,4.0],burst:2,dmg:8},
+  {cls:'gold',label:'GOLD LOOT',scale:1.45,hp:2,pts:400,color:0xffd700,spin:[.48,.62],fire:[99,99],burst:0,dmg:0},
+  {cls:'boss',label:'TITAN BOSS',scale:2.75,hp:16,pts:1000,color:0xff1744,spin:[.16,.24],fire:[2.2,3.1],burst:3,dmg:9}
 ];
 const callsigns=['RAVEN','VIPER','HAWK','WASP','GHOST','COBRA','FALCON','SPIKE','REAPER','SPECTRE'];
-let drones=[],bolts=[],debris=[],queue=0,nextSpawn=0;
+const STREAK_NAMES=['','','DOUBLE KILL!','TRIPLE KILL!','MEGA KILL!','UNSTOPPABLE!'];
+let drones=[],bolts=[],debris=[],queue=0,nextSpawn=0,anchorYaw=0,nextGoldAt=0,overdriveUntil=0,doublePtsUntil=0;
+const FRONT_ARC=.92; /* Comfortable ~105° front combat zone — zero dizzy 360° spinning! */
 const ball=new THREE.SphereGeometry(1,12,8),ringGeo=new THREE.RingGeometry(.8,1,40);
 const glowMat=(c,o=1)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
 
+function wrapAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a}
 function pickDroneClass(){
   const r=Math.random();
-  if(wave===1)return r<.65?DRONE_CLASSES[0]:DRONE_CLASSES[1];
-  if(wave===2)return r<.35?DRONE_CLASSES[0]:r<.8?DRONE_CLASSES[1]:DRONE_CLASSES[2];
-  return r<.25?DRONE_CLASSES[0]:r<.62?DRONE_CLASSES[1]:DRONE_CLASSES[2];
+  if(wave===1)return r<.62?DRONE_CLASSES[0]:DRONE_CLASSES[1];
+  if(wave===2)return r<.35?DRONE_CLASSES[0]:r<.78?DRONE_CLASSES[1]:DRONE_CLASSES[2];
+  return r<.25?DRONE_CLASSES[0]:r<.6?DRONE_CLASSES[1]:DRONE_CLASSES[2];
 }
-function spawn(){
-  const spec=pickDroneClass();
-  const fwd=new V(0,0,-1).applyQuaternion(eye.quaternion);
-  const h=Math.atan2(fwd.x,fwd.z)+(drones.length||wave>1?rnd(-2.4,2.4):rnd(-.35,.35));
-  const m=droneProto.clone(true),name=callsigns[Math.floor(Math.random()*callsigns.length)];
-  const halo=new THREE.Mesh(ringGeo,glowMat(spec.color,.58));
-  halo.rotation.x=Math.PI/2;halo.scale.setScalar(.85);halo.position.y=-.15;m.add(halo);
-  const maxHp=spec.hp+(wave>3?1:0);
+function spawn(forcedSpec=null){
+  const spec=forcedSpec||pickDroneClass();
+  const h=anchorYaw+rnd(-FRONT_ARC*.85,FRONT_ARC*.85);
+  const m=droneProto.clone(true),name=spec.cls==='boss'?'TITAN':spec.cls==='gold'?'BONUS':callsigns[Math.floor(Math.random()*callsigns.length)];
+  const halo=new THREE.Mesh(ringGeo,glowMat(spec.color,spec.cls==='gold'||spec.cls==='boss'?.85:.58));
+  halo.rotation.x=Math.PI/2;halo.scale.setScalar(spec.cls==='boss'?1.05:.85);halo.position.y=-.15;m.add(halo);
+  if(spec.cls==='gold'||spec.cls==='boss'){
+    const r2=new THREE.Mesh(ringGeo,glowMat(spec.color,.55));r2.scale.setScalar(1.1);m.add(r2);
+  }
+  const maxHp=spec.cls==='boss'?spec.hp+(wave*2):spec.cls==='gold'?2:spec.hp+(wave>3?1:0);
   const d={
-    m,name,spec,hp:maxHp,maxHp,ang:h,dist:24,hold:rnd(9,16),y:rnd(-.3,3.2),
+    m,name,spec,hp:maxHp,maxHp,ang:h,dist:24,hold:spec.cls==='boss'?14:rnd(9,15.5),
+    y:spec.cls==='boss'?1.8:rnd(-.2,3.0),
     spin:rnd(spec.spin[0],spec.spin[1])*(Math.random()<.5?-1:1),
-    shoot:clock()+rnd(1.8,3.2),hurt:0,
+    shoot:clock()+rnd(1.7,3.0),hurt:0,
     rotors:[1,2,3,4].map(i=>m.getObjectByName('Rotor'+i)).filter(Boolean)
   };
   m.scale.setScalar(spec.scale);world.add(m);drones.push(d);
+}
+function grantGoldBonus(){
+  const t=clock(),pick=Math.floor(Math.random()*4);
+  if(pick===0){overdriveUntil=t+8;say('⚡ RAPID OVERDRIVE (8s)!',1800);logFeed('POWER-UP // RAPID OVERDRIVE','good')}
+  else if(pick===1){doublePtsUntil=t+10;say('★ 2X SCORE BOOST (10s)!',1800);logFeed('POWER-UP // 2X SCORE','good')}
+  else if(pick===2){const h=Math.min(100-hp,40);hp+=h;say('+40 ARMOR REPAIRED!',1600);logFeed('POWER-UP // +'+h+' HP','good')}
+  else{grens.frag=Math.min(5,grens.frag+2);grens.emp=Math.min(4,grens.emp+1);say('+2 FRAG & +1 EMP!',1600);logFeed('POWER-UP // +GRENADES','good')}
+  sfxWave();hud();
 }
 function explode(p,size=1,col=0xff8c1a){
   boom(size);shake=Math.min(1,shake+.35*size);
@@ -1263,16 +1291,20 @@ function explode(p,size=1,col=0xff8c1a){
 }
 function kill(d){
   const t=clock();
-  combo=(t-lastKillAt<4.5)?Math.min(5,combo+1):1;
+  combo=(t-lastKillAt<4.8)?Math.min(5,combo+1):1;
   lastKillAt=t;bestCombo=Math.max(bestCombo,combo);kills++;
-  const pts=d.spec.pts*combo;score+=pts;
-  explode(d.m.position,d.spec.cls==='heavy'?1.4:1,d.spec.color);
+  const mult=combo*(t<doublePtsUntil?2:1);
+  const pts=d.spec.pts*mult;score+=pts;
+  explode(d.m.position,d.spec.cls==='boss'?2.1:d.spec.cls==='heavy'?1.4:1,d.spec.color);
   world.remove(d.m);drones.splice(drones.indexOf(d),1);
   sfxKill(combo);showHitmarker(true);
-  floatPopup('+'+pts+(combo>1?' ('+combo+'x)':''),combo>1?'#00e5ff':'#ff981a');
+  if(d.spec.cls==='gold')grantGoldBonus();
+  if(d.spec.cls==='boss'){hp=100;say('★ TITAN BOSS DESTROYED! +'+pts,2400);logFeed('BOSS ELIMINATED // FULL HP RESTORED','good')}
+  else if(combo>=2){floatPopup(STREAK_NAMES[combo]+' +'+pts,'#ffd666')}
+  else{floatPopup('+'+pts,'#ff981a')}
   logFeed(d.spec.label+' '+d.name+' ['+curWpn().name+'] +'+pts,'kill');
-  banner('TARGET ELIMINATED // '+d.name);
-  setTimeout(()=>{if($('banner').textContent.endsWith(d.name))banner('')},1700);
+  banner(d.spec.cls==='boss'?'TITAN BOSS ELIMINATED!':'TARGET ELIMINATED // '+d.name);
+  setTimeout(()=>{if($('banner').textContent.includes(d.name))banner('')},1700);
 }
 function damage(n){
   hp=Math.max(0,hp-n);shake=Math.min(1,shake+.45);
@@ -1285,30 +1317,57 @@ function finishSolo(title,win=true){
   const rec=saveCareer(score,wave,kills);
   popup(title,'Redeploy',true,rec);
 }
+function updateBuffBar(t){
+  const bar=$('buffbar');bar.textContent='';
+  if(t<overdriveUntil){const e=document.createElement('div');e.className='buff-pill';e.textContent='⚡ OVERDRIVE '+Math.ceil(overdriveUntil-t)+'s';bar.appendChild(e)}
+  if(t<doublePtsUntil){const e=document.createElement('div');e.className='buff-pill';e.textContent='★ 2X SCORE '+Math.ceil(doublePtsUntil-t)+'s';bar.appendChild(e)}
+}
 function solostep(t,dt){
   left-=dt;
   if(left<=0){left=0;hud();finishSolo('WINNER WINNER // SECTOR SECURED',true);return}
-  if(combo>0&&t-lastKillAt>4.5){combo=0;$('combo').hidden=true}
-  else if(combo>1){$('combo').hidden=false;$('combo').textContent=combo+'x KILL STREAK'}
-  if(queue>0&&t>nextSpawn&&drones.length<Math.min(2+Math.floor(wave/2),5)){spawn();queue--;nextSpawn=t+1.15}
-  if(!queue&&!drones.length){
-    wave++;queue=2+wave;nextSpawn=t+2.4;
-    grens.frag=Math.min(4,grens.frag+1);grens.emp=Math.min(3,grens.emp+1);
+  if(combo>0&&t-lastKillAt>4.8){combo=0;$('combo').hidden=true}
+  else if(combo>1){$('combo').hidden=false;$('combo').textContent=combo+'x '+STREAK_NAMES[combo]}
+  updateBuffBar(t);
+  /* Spawn a Golden Bonus Supply Drone every ~22 seconds for exciting power-ups */
+  if(t>nextGoldAt&&!drones.some(d=>d.spec.cls==='gold')){
+    spawn(DRONE_CLASSES[3]);nextGoldAt=t+rnd(20,26);
+    say('★ GOLD SUPPLY DRONE SPOTTED!',1800);logFeed('GOLD DRONE // SHOOT FOR POWER-UP','good');
+  }
+  if(queue>0&&t>nextSpawn&&drones.length<Math.min(2+Math.floor(wave/2),5)){spawn();queue--;nextSpawn=t+1.1}
+  if(!queue&&!drones.filter(d=>d.spec.cls!=='gold').length){
+    wave++;nextSpawn=t+2.2;
+    grens.frag=Math.min(5,grens.frag+1);grens.emp=Math.min(4,grens.emp+1);
     const healed=Math.min(100-hp,25);hp+=healed;
-    sfxWave();say('WAVE '+wave+' INCOMING',2200);
-    logFeed('WAVE '+wave+' // +GRENADES'+(healed?' +'+healed+' HP':''),'good');hud();
+    sfxWave();
+    if(wave%3===0){
+      queue=2;spawn(DRONE_CLASSES[4]);
+      say('⚠ WAVE '+wave+' // TITAN BOSS INCOMING!',2800);
+      logFeed('⚠ TITAN BOSS DEPLOYED!','warn');
+    }else{
+      queue=2+wave;
+      say('WAVE '+wave+' INCOMING',2000);
+      logFeed('WAVE '+wave+' // +GRENADES'+(healed?' +'+healed+' HP':''),'good');
+    }
+    hud();
   }
   for(const d of drones){
-    d.dist+=(d.hold-d.dist)*Math.min(1,dt*.9);d.ang+=d.spin*dt;d.hurt=Math.max(0,d.hurt-dt);
-    d.m.position.set(Math.sin(d.ang)*d.dist,d.y+Math.sin(t*2+d.hold)*.5,Math.cos(d.ang)*d.dist);
+    d.dist+=(d.hold-d.dist)*Math.min(1,dt*.95);
+    /* Bounce cleanly inside the comfortable front arc so you NEVER spin 360° dizzy! */
+    d.ang+=d.spin*dt;
+    const rel=wrapAngle(d.ang-anchorYaw);
+    if(rel>FRONT_ARC){d.ang=anchorYaw+FRONT_ARC;d.spin=-Math.abs(d.spin)}
+    else if(rel<-FRONT_ARC){d.ang=anchorYaw-FRONT_ARC;d.spin=Math.abs(d.spin)}
+    d.hurt=Math.max(0,d.hurt-dt);
+    const bob=d.spec.cls==='gold'?Math.sin(t*4.5)*.9:Math.sin(t*2.2+d.hold)*.55;
+    d.m.position.set(Math.sin(d.ang)*d.dist,d.y+bob,Math.cos(d.ang)*d.dist);
     d.m.lookAt(0,0,0);if(d.hurt)d.m.rotateZ(Math.sin(t*60)*.3);
     d.rotors.forEach((r,i)=>r.rotation.y+=dt*(i%2?48:-48));
-    if(t>d.shoot&&d.dist<d.hold+3){
+    if(d.spec.burst>0&&t>d.shoot&&d.dist<d.hold+3){
       d.shoot=t+rnd(d.spec.fire[0],d.spec.fire[1])-Math.min(1,wave*.12);
       for(let b=0;b<d.spec.burst;b++){
-        const m=new THREE.Mesh(ball,glowMat(d.spec.color));m.scale.set(.14,.14,.55);
-        m.position.copy(d.m.position);if(b)m.position.x+=.35;m.lookAt(0,0,0);m.userData.dmg=d.spec.dmg;
-        const halo=new THREE.Mesh(ball,glowMat(d.spec.color,.35));halo.scale.set(2.4,2.4,1.3);m.add(halo);
+        const m=new THREE.Mesh(ball,glowMat(d.spec.color));m.scale.set(.18,.18,.6);
+        m.position.copy(d.m.position);if(b)m.position.x+=(b===1?.45:-.45);m.lookAt(0,0,0);m.userData.dmg=d.spec.dmg;
+        const halo=new THREE.Mesh(ball,glowMat(d.spec.color,.38));halo.scale.set(2.4,2.4,1.3);m.add(halo);
         world.add(m);bolts.push(m);
       }
       sfxDroneFire();
@@ -1317,14 +1376,18 @@ function solostep(t,dt){
   for(const b of [...bolts]){
     const l=b.position.length();
     if(l<.9){world.remove(b);bolts.splice(bolts.indexOf(b),1);damage(b.userData.dmg||5);if(ended)return}
-    else b.position.multiplyScalar(Math.max(0,l-7.2*dt)/l);
+    else b.position.multiplyScalar(Math.max(0,l-6.8*dt)/l);
   }
+}
+function targetBolt(){
+  const f=new V(0,0,-1).applyQuaternion(eye.quaternion);
+  for(const b of bolts){if(f.angleTo(b.position)<Math.atan(.95/Math.max(1,b.position.length()))+.03)return b}
+  return null;
 }
 function target(){
   const f=new V(0,0,-1).applyQuaternion(eye.quaternion);let best=null,ba=9;
   for(const d of drones){
     const p=d.m.position,a=f.angleTo(p);
-    /* Expanded target lock area for responsive long-range & sniper hits */
     const hitRad=(d.spec.scale*1.75)/p.length()+(aiming?.022:.048);
     if(a<Math.atan(hitRad)&&a<ba){best=d;ba=a}
   }
@@ -1696,13 +1759,15 @@ function begin(n){
   round=n;me.round=n;me.hits=0;me.fragAt=0;me.empAt=0;
   hp=100;score=0;ammo=curWpn().mag;grens={frag:3,emp:2};wave=1;reloadAt=0;paused=false;ended=false;aiming=false;
   shotsFired=0;shotsHit=0;kills=0;combo=0;bestCombo=1;lastKillAt=0;burstLeft=0;hitLedger={red:{},blue:{}};prior={};priorEmp={};
-  left=solo?180:0;clearWorld();queue=3;nextSpawn=clock()+1.2;banner('');$('combo').hidden=true;$('over').hidden=true;
+  left=solo?180:0;clearWorld();queue=3;nextSpawn=clock()+1.0;overdriveUntil=0;doublePtsUntil=0;nextGoldAt=clock()+16;
+  const fwd0=new V(0,0,-1).applyQuaternion(eye.quaternion);anchorYaw=Math.atan2(fwd0.x,fwd0.z);
+  banner('');$('combo').hidden=true;$('buffbar').textContent='';$('over').hidden=true;
   $('scope-sniper').hidden=true;$('scope-holo').hidden=true;$('aim').classList.remove('active');
   simGroup.visible=simMode;$('cam').hidden=simMode;
   $('teams').hidden=solo;$('squad-badge').hidden=solo;
   if(!solo){$('squad-badge').textContent='SQUAD: '+me.team.toUpperCase()+' // TARGET: '+foe().toUpperCase();$('squad-badge').style.borderColor=me.team==='red'?'var(--red)':'var(--blue)'}
   show('game');hud();setAmbience(true);
-  say(solo?(simMode?'TACTICAL SIM // DRAG TO AIM':sensor?'SCAN 360° FOR HOSTILE DRONES':'DRAG SCREEN TO AIM'):'5v5 AR DEPLOYED // USE SCOPES & GRENADES',3200);
+  say(solo?'HOSTILES AHEAD // SWEEP LEFT & RIGHT':'5v5 AR DEPLOYED // USE SCOPES & GRENADES',2800);
   if(!solo){locate();loadDetector();setTimeout(()=>{if(noDetector)say('AI OPTICS OFFLINE // AIM AT '+foe().toUpperCase(),3800)},8000)}
   push();refresh();
 }
@@ -1808,20 +1873,31 @@ function reload(){
   sfxReload(w.reload);vib([30,520,45,240,55]);
 }
 function fireOnce(){
-  const t=clock(),w=curWpn();
-  if(ammo<=0){reload();burstLeft=0;return}
-  lastShot=shotT=t;ammo--;shotsFired++;shake=Math.min(1,shake+w.recoil*.48);
-  /* Real per-gun recoil: backward kick + muzzle climb + horizontal sway + synchronized haptic vibration */
+  const t=clock(),w=curWpn(),over=solo&&t<overdriveUntil;
+  if(ammo<=0&&!over){reload();burstLeft=0;return}
+  lastShot=shotT=t;if(!over)ammo--;shotsFired++;shake=Math.min(1,shake+w.recoil*.48);
   recZ=Math.min(1.1,recZ+w.recoil*.85);
   recPitch=Math.min(.36,recPitch+w.recoil*.32);
   recRoll=(Math.random()-.5)*w.recoil*.16;
   if(!sensor){pitch=Math.min(1.2,pitch+w.climb);yaw+=(Math.random()-.5)*w.sway}
   gunshot(1,w.id);muzzlefx(w.id);vib(w.vib);
   if(solo){
-    const d=target();
-    if(d){
-      shotsHit++;d.hp-=w.dmg;d.hurt=.28;score+=w.id==='awm'?40:15;showHitmarker(false);sfxHit();
-      if(d.hp<=0)kill(d);else explode(d.m.position,.22,w.id==='awm'?0x00e5ff:0xff981a);
+    /* 1. Can shoot down incoming enemy bolts mid-air! */
+    const bHit=targetBolt();
+    if(bHit){
+      shotsHit++;explode(bHit.position,.35,0x38e8ff);world.remove(bHit);bolts.splice(bolts.indexOf(bHit),1);
+      score+=50;showHitmarker(false);sfxHit();floatPopup('+50 INTERCEPT!','#38e8ff');
+    }else{
+      const d=target();
+      if(d){
+        shotsHit++;
+        const f=new V(0,0,-1).applyQuaternion(eye.quaternion),ang=f.angleTo(d.m.position);
+        const isCrit=(ang<.022)||(aiming&&w.id==='awm');
+        const dealt=w.dmg*(isCrit?1.8:1);
+        d.hp-=dealt;d.hurt=.28;score+=(isCrit?35:15);showHitmarker(false);sfxHit();
+        if(d.hp<=0)kill(d);
+        else{if(isCrit)floatPopup('CRIT!','#ffd666');explode(d.m.position,.22,isCrit?0xffd700:0xff981a)}
+      }
     }
   }else if(enemyAimed()){
     const bonus=w.id==='awm'?2:1;
@@ -1829,16 +1905,17 @@ function fireOnce(){
     say(w.id==='awm'?'SNIPER HEADSHOT!':'HOSTILE HIT!',550);
     sfxKill(bonus);floatPopup('+'+(100*bonus)+(w.id==='awm'?' AWM':''),'#00e5ff');push();refresh();
   }
-  hud();if(!ammo)reload();
+  hud();if(!ammo&&!over)reload();
 }
 function shoot(){
-  const t=clock(),w=curWpn(),fm=curFireMode();
+  const t=clock(),w=curWpn(),fm=curFireMode(),over=solo&&t<overdriveUntil;
   if(screen!=='game'||matchMedia('(orientation:portrait)').matches||paused||ended||reloadAt)return;
-  if(fm==='BURST'){
+  if(fm==='BURST'&&!over){
     if(burstLeft>0||t-lastShot<.34)return;
     burstLeft=2;burstNext=t+.065;fireOnce();return;
   }
-  if(t-lastShot<(solo?w.rate:Math.max(w.rate,.24)))return;
+  const rate=over?Math.max(.07,w.rate*.5):w.rate;
+  if(t-lastShot<(solo?rate:Math.max(w.rate,.24)))return;
   fireOnce();
 }
 function throwGrenade(){
