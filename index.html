@@ -197,20 +197,20 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
   font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--gold);letter-spacing:2px;
   background:rgba(0,0,0,.76);padding:2px 10px;border:1px solid rgba(242,169,0,.4);
 }
-/* Realistic EOTech / PUBG Holographic Sight — seated directly on top of the 3D gun receiver with live recoil! */
+/* Realistic 3D-Beveled PUBG Red Dot Sight (ultra-slim open reflex frame, crystal-clear view, sitting on 3D gun) */
 #scope-holo{
   inset:0;pointer-events:none;z-index:2;
   display:flex;align-items:center;justify-content:center;
   will-change:transform;
 }
 #scope-holo svg{
-  width:min(36vw,295px);height:auto;max-height:42vh;
-  filter:drop-shadow(0 8px 20px rgba(0,0,0,.85));
+  width:min(34vw,270px);height:auto;max-height:40vh;
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.8));
 }
 #holo-info{
-  position:absolute;left:50%;top:calc(50% + min(22vh,152px));transform:translateX(-50%);
-  font-family:'Share Tech Mono',monospace;font-size:10px;color:#ff4d5a;letter-spacing:2px;
-  background:rgba(10,12,16,.78);padding:2px 9px;border:1px solid rgba(255,60,76,.42);
+  position:absolute;left:50%;top:calc(50% + min(20vh,138px));transform:translateX(-50%);
+  font-family:'Share Tech Mono',monospace;font-size:10px;color:#ff4554;letter-spacing:2px;
+  background:rgba(10,12,16,.72);padding:2px 9px;border:1px solid rgba(255,60,76,.35);
 }
 
 /* PUBG Top Compass Bar */
@@ -478,50 +478,54 @@ h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
     <div id="scope-info">3.0x MAGNUM // RANGE --M</div>
   </div>
   <div id="scope-holo" hidden>
-    <svg viewBox="0 -35 420 330" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg viewBox="0 -25 360 280" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
-        <linearGradient id="hBody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#2c313a"/>
-          <stop offset="50%" stop-color="#191d24"/>
-          <stop offset="100%" stop-color="#0e1116"/>
+        <linearGradient id="rdFrame" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3c434f"/>
+          <stop offset="35%" stop-color="#1b1f26"/>
+          <stop offset="75%" stop-color="#101318"/>
+          <stop offset="100%" stop-color="#2c323c"/>
         </linearGradient>
-        <linearGradient id="hGlass" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="rgba(120,210,255,0.09)"/>
-          <stop offset="50%" stop-color="rgba(255,255,255,0.01)"/>
-          <stop offset="100%" stop-color="rgba(80,180,220,0.07)"/>
+        <linearGradient id="rdInner" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0a0c10"/>
+          <stop offset="100%" stop-color="#222730"/>
         </linearGradient>
-        <filter id="hGlow"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <linearGradient id="rdGlint" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="rgba(160,220,255,0.06)"/>
+          <stop offset="35%" stop-color="rgba(255,255,255,0)"/>
+          <stop offset="100%" stop-color="rgba(255,255,255,0.03)"/>
+        </linearGradient>
+        <radialGradient id="rdDot" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="32%" stop-color="#ff2a3c"/>
+          <stop offset="68%" stop-color="rgba(255,30,50,0.45)"/>
+          <stop offset="100%" stop-color="rgba(255,20,40,0)"/>
+        </radialGradient>
       </defs>
-      <!-- Outer EOTech protective matte-metal hood (hollow center shows live camera!) -->
+      <!-- Slim 3D-beveled open reflex Red Dot arch (100% clear view inside & outside!) -->
       <path fill-rule="evenodd" clip-rule="evenodd"
-        d="M52 28 C52 14 64 4 80 4 H340 C356 4 368 14 368 28 L382 222 C383 238 372 250 356 250 H64 C48 250 37 238 38 222 Z
-           M86 38 C76 38 70 45 70 55 L64 202 C64 212 72 220 82 220 H338 C348 220 356 212 356 202 L350 55 C350 45 344 38 334 38 Z"
-        fill="url(#hBody)" stroke="#424a57" stroke-width="2"/>
-      <!-- Inner recessed bezel -->
-      <path d="M84 34 H336 C348 34 355 42 356 54 L362 204 C362 216 353 225 340 225 H80 C67 225 58 216 58 204 L64 54 C65 42 72 34 84 34 Z"
-        fill="url(#hGlass)" stroke="#090b0f" stroke-width="6"/>
-      <!-- Lower Picatinny mount & brightness buttons -->
-      <path d="M88 250 H332 L344 294 C346 302 340 308 332 308 H88 C80 308 74 302 76 294 Z" fill="url(#hBody)" stroke="#323944" stroke-width="2"/>
-      <rect x="132" y="264" width="32" height="16" rx="3" fill="#101318" stroke="#454e5c"/>
-      <rect x="172" y="264" width="32" height="16" rx="3" fill="#101318" stroke="#454e5c"/>
-      <rect x="216" y="264" width="44" height="16" rx="3" fill="#101318" stroke="#454e5c"/>
-      <text x="148" y="276" fill="#9aa4b2" font-size="11" font-family="monospace" text-anchor="middle">▲</text>
-      <text x="188" y="276" fill="#9aa4b2" font-size="11" font-family="monospace" text-anchor="middle">▼</text>
-      <text x="238" y="276" fill="#9aa4b2" font-size="10" font-family="monospace" text-anchor="middle">NV</text>
-      <!-- Side mounting screws -->
-      <circle cx="52" cy="140" r="6" fill="#12151b" stroke="#4c5563" stroke-width="1.5"/>
-      <circle cx="368" cy="140" r="6" fill="#12151b" stroke="#4c5563" stroke-width="1.5"/>
-      <!-- Iconic EOTech Holographic Red Reticle (65-MOA ring + 4 cardinal ticks + 1-MOA center dot) -->
-      <g filter="url(#hGlow)" stroke="#ff2638" stroke-linecap="round">
-        <circle cx="210" cy="130" r="30" stroke-width="2.2" stroke-dasharray="38 9"/>
-        <line x1="210" y1="88" x2="210" y2="103" stroke-width="2.4"/>
-        <line x1="210" y1="157" x2="210" y2="172" stroke-width="2.4"/>
-        <line x1="168" y1="130" x2="183" y2="130" stroke-width="2.4"/>
-        <line x1="237" y1="130" x2="252" y2="130" stroke-width="2.4"/>
-        <circle cx="210" cy="130" r="2.6" fill="#ff3848" stroke="none"/>
-      </g>
+        d="M64 196 L52 104 C48 56 84 18 134 14 H226 C276 18 312 56 308 104 L296 196 Z
+           M76 184 L66 104 C63 64 94 30 136 27 H224 C266 30 297 64 294 104 L284 184 Z"
+        fill="url(#rdFrame)" stroke="#4c5564" stroke-width="1.6"/>
+      <!-- 3D inner depth rim for realistic aluminum thickness -->
+      <path d="M76 184 L66 104 C63 64 94 30 136 27 H224 C266 30 297 64 294 104 L284 184 Z"
+        fill="url(#rdGlint)" stroke="url(#rdInner)" stroke-width="5"/>
+      <!-- Subtle top rim highlight for 3D realism -->
+      <path d="M134 15 H226 C272 19 306 54 306 98" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" fill="none"/>
+      <!-- Compact machined Picatinny base + side thumb-screw -->
+      <path d="M62 196 H298 L286 226 C284 231 279 234 273 234 H87 C81 234 76 231 74 226 Z"
+        fill="url(#rdFrame)" stroke="#38404d" stroke-width="1.6"/>
+      <rect x="116" y="206" width="128" height="10" rx="2" fill="#0d1015" stroke="#2f3642"/>
+      <!-- Right-side knurled adjustment dial -->
+      <rect x="294" y="202" width="14" height="22" rx="3" fill="#1b2028" stroke="#4d5666" stroke-width="1.4"/>
+      <line x1="297" y1="206" x2="305" y2="206" stroke="#5a6578" stroke-width="1"/>
+      <line x1="297" y1="213" x2="305" y2="213" stroke="#5a6578" stroke-width="1"/>
+      <line x1="297" y1="220" x2="305" y2="220" stroke="#5a6578" stroke-width="1"/>
+      <!-- Crisp pixel-centered glowing Red Dot (at y=115 = exact 50% of viewBox -25..255) -->
+      <circle cx="180" cy="115" r="11" fill="url(#rdDot)"/>
+      <circle cx="180" cy="115" r="2.2" fill="#ff3b4a"/>
     </svg>
-    <div id="holo-info">HOLO SIGHT // M416</div>
+    <div id="holo-info">RED DOT // M416</div>
   </div>
 
   <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="c"></i></div>
@@ -607,12 +611,12 @@ const rnd=(a,b)=>a+Math.random()*(b-a),clock=()=>performance.now()/1000;
 const WEAPONS={
   m416:{
     id:'m416',name:'M416',cal:'5.56mm AR',mag:30,rate:.11,dmg:1.05,reload:1.3,
-    zoom:2.0,fov:33,scope:'holo',scopeLbl:'2x HOLO',modes:['AUTO','BURST'],
+    zoom:2.0,fov:33,scope:'holo',scopeLbl:'RED DOT',modes:['AUTO','BURST'],
     recoil:.34,climb:.022,sway:.008,color:'#ff981a',vib:[42],dmgBar:58,rateBar:84,zoomBar:66
   },
   akm:{
     id:'akm',name:'AK-47',cal:'7.62mm AR',mag:30,rate:.155,dmg:1.65,reload:1.55,
-    zoom:2.0,fov:34,scope:'holo',scopeLbl:'2x HOLO',modes:['AUTO','SINGLE'],
+    zoom:2.0,fov:34,scope:'holo',scopeLbl:'RED DOT',modes:['AUTO','SINGLE'],
     recoil:.54,climb:.044,sway:.022,color:'#ff6a00',vib:[80],dmgBar:80,rateBar:66,zoomBar:66
   },
   awm:{
@@ -622,7 +626,7 @@ const WEAPONS={
   },
   ump45:{
     id:'ump45',name:'UMP45',cal:'.45 ACP SMG',mag:25,rate:.085,dmg:.85,reload:1.15,
-    zoom:1.5,fov:44,scope:'holo',scopeLbl:'1.5x HOLO',modes:['AUTO','BURST'],
+    zoom:1.5,fov:44,scope:'holo',scopeLbl:'RED DOT',modes:['AUTO','BURST'],
     recoil:.22,climb:.012,sway:.006,color:'#ffd04d',vib:[26],dmgBar:44,rateBar:96,zoomBar:48
   }
 };
@@ -1955,8 +1959,8 @@ R.setAnimationLoop(()=>{
     $('scope-info').textContent='3.0x MAGNUM // RANGE '+(tg?Math.round(tg.dist)+'M':'--M');
     $('scope-sniper').style.transform=`translateY(${(-recPitch*80).toFixed(1)}px) scale(${(1+recZ*.05).toFixed(3)})`;
   }else if(showHolo){
-    $('holo-info').textContent=w.zoom.toFixed(1)+'x HOLO // '+w.name;
-    /* Holo sight kicks & recoils physically with the 3D gun underneath it */
+    $('holo-info').textContent='RED DOT // '+w.name;
+    /* Red Dot sight kicks & recoils physically with the 3D gun underneath it */
     $('scope-holo').style.transform=`translate(${(recRoll*65).toFixed(1)}px,${(-recPitch*115).toFixed(1)}px) scale(${(1+recZ*.07).toFixed(3)}) rotate(${(recRoll*14).toFixed(2)}deg)`;
   }
 
