@@ -1,4 +1,4 @@
-const CACHE = 'roshvex-bg-v7';
+const CACHE = 'roshvex-bg-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -26,7 +26,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
-  const isModel = /\.(glb|png|jpg)$/i.test(url.pathname);
+  const isModel = /\.(glb|png|jpg|mp3)$/i.test(url.pathname);
   if (isModel) {
     event.respondWith(caches.match(event.request).then(c => c || fetch(event.request)));
     return;

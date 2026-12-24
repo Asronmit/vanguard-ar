@@ -727,10 +727,43 @@ try{$('name').value=localStorage.getItem('roshanName')||localStorage.getItem('va
 const urlJoin=new URLSearchParams(location.search).get('join');
 if(urlJoin&&/^\d{4}$/.test(urlJoin))$('joincode').value=urlJoin;
 
-/* ---------- realistic PUBG / Battlegrounds ballistic audio engine ---------- */
+/* ---------- realistic studio-recorded + ballistic PUBG audio engine ---------- */
 let ac,masterGain,reverbNode,noiseBuf,crackBuf,satCurve,ambGain=null,ambRunning=false;
+const SFX_FILES={
+  m416_fire:'sounds/m416_fire.mp3',m416_reload:'sounds/m416_reload.mp3',
+  akm_fire:'sounds/akm_fire.mp3',akm_reload:'sounds/akm_reload.mp3',
+  awm_fire:'sounds/awm_fire.mp3',awm_reload:'sounds/awm_reload.mp3',
+  ump45_fire:'sounds/ump45_fire.mp3',ump45_reload:'sounds/ump45_reload.mp3',
+  frag_boom:'sounds/frag_boom.mp3',hit_flesh:'sounds/hit_flesh.mp3'
+};
+const sfxRaw={},sfxBuf={};
+/* Eagerly fetch real studio MP3s in the background right on page load */
+Object.entries(SFX_FILES).forEach(([k,u])=>{
+  fetch(u).then(r=>r.ok?r.arrayBuffer():null).then(b=>{
+    if(!b)return;sfxRaw[k]=b;
+    if(ac&&!sfxBuf[k])ac.decodeAudioData(b.slice(0)).then(d=>{sfxBuf[k]=d}).catch(()=>{});
+  }).catch(()=>{});
+});
+function decodeAllSFX(){
+  if(!ac)return;
+  Object.keys(sfxRaw).forEach(k=>{
+    if(!sfxBuf[k]&&sfxRaw[k]){
+      const copy=sfxRaw[k].slice(0);
+      ac.decodeAudioData(copy).then(d=>{sfxBuf[k]=d}).catch(()=>{});
+    }
+  });
+}
+function playSample(key,vol=1,rate=1,rev=.35){
+  if(!ac||muted||!sfxBuf[key])return false;
+  const t=ac.currentTime,src=ac.createBufferSource();
+  src.buffer=sfxBuf[key];src.playbackRate.value=rate;
+  const g=ac.createGain();g.gain.value=vol;
+  src.connect(g);g.connect(masterGain);
+  if(rev>0&&reverbNode){const rg=ac.createGain();rg.gain.value=rev;g.connect(rg).connect(reverbNode)}
+  src.start(t);return true;
+}
 function initAudio(){
-  if(ac){if(ac.state==='suspended')ac.resume();return true}
+  if(ac){if(ac.state==='suspended')ac.resume();decodeAllSFX();return true}
   try{
     ac=new (window.AudioContext||window.webkitAudioContext)();
     const comp=ac.createDynamicsCompressor();
@@ -773,6 +806,7 @@ function initAudio(){
     /* Asymmetric hard-clipping saturation for genuine gunpowder crack */
     satCurve=new Float32Array(256);
     for(let i=0;i<256;i++){const x=i*2/256-1;satCurve[i]=Math.tanh(x*5.2+(x>0?.15:0))}
+    decodeAllSFX();
     return true;
   }catch(e){return false}
 }
@@ -824,47 +858,41 @@ function playTone({f1=160,f2=40,dur=.15,type='sine',vol=.4,when=0,rev=0,sat=fals
 }
 function gunshot(vol=1,id=wpnId){
   if(!initAudio()||muted)return;
-  const j=rnd(.95,1.05);
+  const j=rnd(.96,1.04);
+  /* 1. Primary: Real studio-recorded weapon audio + outdoor reverb + sub-bass punch */
+  const sKey=id+'_fire';
+  if(playSample(sKey,id==='awm'?1.35*vol:1.18*vol,j,id==='awm'?.65:id==='ump45'?.2:.42)){
+    /* Add subtle chest-thump low-end punch so mobile speakers feel real recoil */
+    playTone({f1:id==='awm'?105:id==='akm'?125:145,f2:28,dur:id==='awm'?.22:.09,type:'sine',vol:(id==='awm'?.62:.32)*vol,sat:true});
+    return;
+  }
+  /* 2. Fallback: procedural ballistic synth if sample is still loading */
   if(id==='awm'){
-    /* AWM .300 Magnum: Earth-shaking N-wave crack + cannon thump + canyon echo + metallic bolt cycle */
     playCrack(1.5*vol,.72*j,1.45);
     playNoise({dur:.42,type:'lowpass',f1:1650*j,f2:110,q:.8,vol:1.35*vol,sat:true,rev:1.5});
     playTone({f1:125*j,f2:22,dur:.34,type:'sine',vol:1.35*vol,sat:true,rev:.9});
-    /* Discrete urban/valley slapback tail */
     playNoise({dur:.38,type:'bandpass',f1:900,f2:180,q:.9,vol:.45*vol,when:.11,rev:.8});
-    /* Steel bolt-action rack */
-    playNoise({dur:.03,type:'bandpass',f1:4200,f2:2600,q:5,vol:.42*vol,when:.38});
-    playNoise({dur:.07,type:'bandpass',f1:2400,f2:4600,q:4,vol:.38*vol,when:.48});
-    playTone({f1:310,f2:95,dur:.05,type:'triangle',vol:.36*vol,when:.68,sat:true});
-    playNoise({dur:.035,type:'bandpass',f1:4400,f2:2000,q:4,vol:.45*vol,when:.68});
     return;
   }
   if(id==='akm'){
-    /* AKM 7.62mm: Heavy hollow metallic bark + punchy low-mid + slapback */
     playCrack(1.3*vol,.88*j,1.2);
     playNoise({dur:.22,type:'bandpass',f1:980*j,f2:165,q:1.1,vol:1.25*vol,sat:true,rev:1.25});
     playTone({f1:142*j,f2:32,dur:.17,type:'triangle',vol:1.25*vol,sat:true,rev:.5});
-    playNoise({dur:.025,type:'bandpass',f1:3200*j,f2:1700,q:6,vol:.52*vol,when:.022});
-    playNoise({dur:.18,type:'bandpass',f1:780,f2:180,q:1,vol:.32*vol,when:.085});
     return;
   }
   if(id==='ump45'){
-    /* UMP45 Suppressed .45 ACP: Tight mechanical bolt snap + muffled subsonic air-thump */
     playCrack(.58*vol,1.35*j,.35);
     playNoise({dur:.055,type:'bandpass',f1:1950*j,f2:480,q:1.6,vol:.75*vol,sat:true,rev:.35});
     playTone({f1:175*j,f2:46,dur:.09,type:'sine',vol:.92*vol,sat:true,rev:.2});
-    playNoise({dur:.02,type:'bandpass',f1:4400*j,f2:2500,q:6,vol:.42*vol,when:.015});
     return;
   }
-  /* M416 5.56mm: Razor-sharp tactical supersonic snap + crisp mid-bark + urban slapback */
   playCrack(1.22*vol,1.12*j,1.1);
   playNoise({dur:.16,type:'bandpass',f1:1480*j,f2:240,q:.95,vol:1.05*vol,sat:true,rev:1.1});
   playTone({f1:168*j,f2:36,dur:.12,type:'triangle',vol:1.05*vol,sat:true,rev:.35});
-  playNoise({dur:.022,type:'bandpass',f1:3900*j,f2:2100,q:6,vol:.48*vol,when:.018});
-  playNoise({dur:.14,type:'bandpass',f1:950,f2:220,q:1,vol:.26*vol,when:.075});
 }
-function sfxReload(dur=1.3){
+function sfxReload(dur=1.3,id=wpnId){
   if(!initAudio()||muted)return;
+  if(playSample(id+'_reload',1.0,1.0,.12))return;
   const k=dur/1.3;
   playNoise({dur:.025,type:'bandpass',f1:4600,f2:2800,q:5,vol:.42,when:.12*k});
   playNoise({dur:.1,type:'bandpass',f1:1400,f2:680,q:2.5,vol:.28,when:.24*k});
@@ -874,15 +902,17 @@ function sfxReload(dur=1.3){
   playTone({f1:320,f2:90,dur:.06,type:'triangle',vol:.58,when:1.12*k,sat:true});
   playNoise({dur:.038,type:'bandpass',f1:4400,f2:1500,q:3,vol:.52,when:1.12*k});
 }
-/* Visceral PUBG armor/flesh hit thud + tick */
+/* Real recorded hit confirmation + tactical armor tick */
 function sfxHit(){
   if(!initAudio()||muted)return;
+  if(playSample('hit_flesh',1.1,rnd(.94,1.08),0))return;
   playTone({f1:160,f2:55,dur:.06,type:'sine',vol:.5,sat:true});
   playNoise({dur:.028,type:'bandpass',f1:2600,f2:1200,q:2,vol:.6});
 }
-/* Visceral PUBG helmet-crack kill confirm (no musical arcade bell) */
+/* Visceral PUBG helmet-crack kill confirm */
 function sfxKill(){
   if(!initAudio()||muted)return;
+  playSample('hit_flesh',1.15,.85,.15);
   playCrack(.95,1.4,.45);
   playTone({f1:135,f2:38,dur:.16,type:'sine',vol:.75,sat:true});
   playNoise({dur:.055,type:'bandpass',f1:3600,f2:950,q:1.8,vol:.7,sat:true,when:.01});
@@ -890,6 +920,10 @@ function sfxKill(){
 function boom(size=1){
   if(!initAudio()||muted)return;
   const v=Math.min(1.3,.92*size);
+  if(playSample('frag_boom',1.25*v,rnd(.95,1.04),.55)){
+    playTone({f1:82,f2:18,dur:.55,type:'sine',vol:.85*v,sat:true,rev:.5});
+    return;
+  }
   playCrack(1.1*v,.55,1.2);
   playTone({f1:88,f2:18,dur:.65,type:'sine',vol:1.25*v,sat:true,rev:.7});
   playNoise({dur:.78,type:'lowpass',f1:1450,f2:90,q:.7,vol:1.15*v,sat:true,rev:1.3});
@@ -1545,97 +1579,139 @@ function updateDroneTags(){
   });
 }
 
-/* ---------- photorealistic ballistic firing FX (flash, gas jets, sparks, smoke, brass shells) ---------- */
-const fx=$('fx'),g=fx.getContext('2d');let parts=[],recZ=0,recPitch=0,recRoll=0;
+/* ---------- AAA cinematic ballistic firing FX (starburst flash, shockwave, tracers, impact sparks, smoke, brass shells) ---------- */
+const fx=$('fx'),g=fx.getContext('2d');let parts=[],recZ=0,recPitch=0,recRoll=0,fireGlow=0;
 function muzzle(){const v=new V();if(!tip)return[innerWidth*.6,innerHeight*.65];rig.updateMatrixWorld(true);tip.getWorldPosition(v).project(gcam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
 function muzzlefx(id='m416'){
   const [x,y]=muzzle();
   const sup=id==='ump45',big=id==='awm',med=id==='akm';
-  const sc=big?1.45:med?1.15:sup?.42:.95;
-  /* 1. Fast incandescent volumetric flash + directional muzzle-brake gas vents */
-  parts.push({t:'flash',x,y,age:0,life:big?3:2,sc,sup,ang:rnd(0,Math.PI*2)});
-  /* 2. Punchy visible supersonic ballistic tracer round */
-  const tx=innerWidth/2+rnd(-6,6),ty=innerHeight/2+rnd(-6,6);
-  parts.push({t:'tracer',x,y,tx,ty,age:0,life:big?7:5,w:big?5.4:med?4.2:3.6});
-  /* 3. Motion-blurred hot gunpowder sparks (streaks, not dots) */
-  const nSparks=sup?4:big?18:11;
+  const sc=big?1.65:med?1.25:sup?.62:1.05;
+  fireGlow=Math.min(1,fireGlow+(big?.95:med?.68:sup?.25:.52));
+  /* 1. Multi-spoke incandescent starburst muzzle flash + hot muzzle-brake gas vents */
+  parts.push({t:'flash',x,y,age:0,life:big?4:3,sc,sup,ang:rnd(0,Math.PI*2)});
+  /* 2. Expanding supersonic concussion shockwave ring */
+  if(!sup)parts.push({t:'shock',x,y,r:14*sc,dr:(big?24:17)*sc,age:0,life:big?8:6});
+  /* 3. High-visibility supersonic ballistic tracer streak + glowing bullet head */
+  const tx=innerWidth/2+rnd(-5,5),ty=innerHeight/2+rnd(-5,5);
+  parts.push({t:'tracer',x,y,tx,ty,age:0,life:big?8:6,w:big?6.2:med?4.8:4.0});
+  /* 4. Target-point impact spark burst right where the round lands */
+  parts.push({t:'impact',x:tx,y:ty,r:big?28:18,age:0,life:big?7:5,ang:rnd(0,6.28)});
+  /* 5. Motion-blurred hot gunpowder sparks (fiery streaks) */
+  const nSparks=sup?6:big?24:15;
   for(let i=0;i<nSparks;i++){
-    const a=rnd(-Math.PI,Math.PI),spd=rnd(7,22)*sc;
-    parts.push({t:'spark',x:x+rnd(-4,4),y:y+rnd(-4,4),vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-rnd(1,4),age:0,life:rnd(6,13)});
+    const a=rnd(-Math.PI,Math.PI),spd=rnd(8,26)*sc;
+    parts.push({t:'spark',x:x+rnd(-4,4),y:y+rnd(-4,4),vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-rnd(1,4),age:0,life:rnd(7,15),hot:i%3===0});
   }
-  /* 4. Subtle rising translucent gunpowder smoke wisps */
-  const nSmoke=sup?2:big?7:4;
+  /* 6. Rising volumetric gunpowder smoke plumes */
+  const nSmoke=sup?3:big?9:5;
   for(let i=0;i<nSmoke;i++){
-    parts.push({t:'smoke',x:x+rnd(-8,8),y:y+rnd(-6,6),vx:rnd(-.8,.8),vy:rnd(-1.6,-.5),r:rnd(10,18)*sc,age:0,life:rnd(22,36)});
+    parts.push({t:'smoke',x:x+rnd(-10,10),y:y+rnd(-8,8),vx:rnd(-1.1,1.1),vy:rnd(-2.2,-.7),r:rnd(12,22)*sc,age:0,life:rnd(24,40)});
   }
-  /* 5. Ejected spinning brass shell casing from right side of receiver */
+  /* 7. Ejected spinning brass shell casing from right side of receiver */
   const ex=x+(innerWidth*.08),ey=y+(innerHeight*.05);
-  parts.push({t:'shell',x:ex,y:ey,vx:rnd(5.5,9.5),vy:rnd(-8,-4.5),rot:rnd(0,6),vr:rnd(.28,.55),age:0,life:28});
+  parts.push({t:'shell',x:ex,y:ey,vx:rnd(6,10.5),vy:rnd(-9.5,-5),rot:rnd(0,6),vr:rnd(.32,.62),age:0,life:30,big});
 }
 function drawfx(){
   if(fx.width!==innerWidth||fx.height!==innerHeight){fx.width=innerWidth;fx.height=innerHeight}
   g.clearRect(0,0,fx.width,fx.height);
+  /* Subtle warm screen-edge illumination pulse from muzzle blast */
+  if(fireGlow>.01){
+    fireGlow*=.74;
+    const vg=g.createRadialGradient(fx.width*.52,fx.height*.58,fx.height*.15,fx.width*.5,fx.height*.5,fx.width*.72);
+    vg.addColorStop(0,'rgba(255,180,80,0)');
+    vg.addColorStop(.7,`rgba(255,140,35,${(.09*fireGlow).toFixed(3)})`);
+    vg.addColorStop(1,`rgba(255,105,20,${(.22*fireGlow).toFixed(3)})`);
+    g.fillStyle=vg;g.fillRect(0,0,fx.width,fx.height);
+  }
   parts=parts.filter(p=>{
     p.age++;const k=p.age/p.life,a=Math.max(0,1-k);
     if(p.t==='smoke'){
-      p.x+=p.vx;p.y+=p.vy;p.r+=1.35;
+      p.x+=p.vx;p.y+=p.vy;p.r+=1.55;
       const gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
-      gr.addColorStop(0,`rgba(205,214,224,${(.15*a).toFixed(3)})`);
-      gr.addColorStop(.55,`rgba(155,166,180,${(.07*a).toFixed(3)})`);
+      gr.addColorStop(0,`rgba(215,222,232,${(.17*a).toFixed(3)})`);
+      gr.addColorStop(.55,`rgba(155,166,180,${(.08*a).toFixed(3)})`);
       gr.addColorStop(1,'rgba(120,130,145,0)');
       g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill();
+    }else if(p.t==='shock'){
+      p.r+=p.dr;p.dr*=.84;
+      g.save();g.globalCompositeOperation='lighter';
+      g.strokeStyle=`rgba(255,215,150,${(.42*a).toFixed(3)})`;
+      g.lineWidth=Math.max(1,4.5*a);
+      g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.stroke();
+      g.restore();
     }else if(p.t==='flash'){
       g.save();g.globalCompositeOperation='lighter';
-      const r=52*p.sc*(.85+k*.35);
-      /* Outer warm illumination halo */
-      const halo=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r*1.9);
-      halo.addColorStop(0,`rgba(255,245,215,${(.85*a).toFixed(3)})`);
-      halo.addColorStop(.25,`rgba(255,175,75,${(.55*a).toFixed(3)})`);
-      halo.addColorStop(.6,`rgba(255,95,20,${(.16*a).toFixed(3)})`);
-      halo.addColorStop(1,'rgba(255,60,0,0)');
-      g.fillStyle=halo;g.beginPath();g.arc(p.x,p.y,r*1.9,0,7);g.fill();
-      /* Directional hot-gas muzzle brake jets */
-      const jets=p.sup?2:4;
+      const r=58*p.sc*(.85+k*.35);
+      /* Outer warm firelight halo */
+      const halo=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r*2.2);
+      halo.addColorStop(0,`rgba(255,252,230,${(.95*a).toFixed(3)})`);
+      halo.addColorStop(.22,`rgba(255,185,70,${(.68*a).toFixed(3)})`);
+      halo.addColorStop(.55,`rgba(255,95,20,${(.24*a).toFixed(3)})`);
+      halo.addColorStop(1,'rgba(255,50,0,0)');
+      g.fillStyle=halo;g.beginPath();g.arc(p.x,p.y,r*2.2,0,7);g.fill();
+      /* Multi-spoke jagged starburst flame petals */
+      const jets=p.sup?3:6;
       for(let i=0;i<jets;i++){
         g.save();g.translate(p.x,p.y);
-        g.rotate(p.ang+i*(Math.PI*2/jets)+rnd(-.18,.18));
-        g.scale(1.9,.34);
-        const jg=g.createRadialGradient(r*.35,0,0,r*.35,0,r*.65);
-        jg.addColorStop(0,`rgba(255,255,240,${(.95*a).toFixed(3)})`);
-        jg.addColorStop(.45,`rgba(255,165,55,${(.55*a).toFixed(3)})`);
-        jg.addColorStop(1,'rgba(255,80,10,0)');
-        g.fillStyle=jg;g.beginPath();g.arc(r*.35,0,r*.65,0,7);g.fill();
+        g.rotate(p.ang+i*(Math.PI*2/jets)+rnd(-.15,.15));
+        g.scale(i%2===0?2.25:1.55,.28);
+        const jg=g.createRadialGradient(r*.38,0,0,r*.38,0,r*.72);
+        jg.addColorStop(0,`rgba(255,255,245,${(.98*a).toFixed(3)})`);
+        jg.addColorStop(.4,`rgba(255,175,55,${(.65*a).toFixed(3)})`);
+        jg.addColorStop(1,'rgba(255,75,10,0)');
+        g.fillStyle=jg;g.beginPath();g.arc(r*.38,0,r*.72,0,7);g.fill();
         g.restore();
       }
+      /* White-hot inner core */
+      g.fillStyle=`rgba(255,255,250,${(.95*a).toFixed(3)})`;
+      g.beginPath();g.arc(p.x,p.y,r*.24,0,7);g.fill();
       g.restore();
     }else if(p.t==='tracer'){
       g.save();g.globalCompositeOperation='lighter';
-      const sx=p.x+(p.tx-p.x)*(k*.55),sy=p.y+(p.ty-p.y)*(k*.55);
-      const ex=p.x+(p.tx-p.x)*Math.min(1,k*.95+.28),ey=p.y+(p.ty-p.y)*Math.min(1,k*.95+.28);
-      /* Warm golden-amber outer tracer glow */
+      const sx=p.x+(p.tx-p.x)*(k*.5),sy=p.y+(p.ty-p.y)*(k*.5);
+      const ex=p.x+(p.tx-p.x)*Math.min(1,k*.92+.32),ey=p.y+(p.ty-p.y)*Math.min(1,k*.92+.32);
+      /* Fiery outer heat-glow trail */
       const lg=g.createLinearGradient(sx,sy,ex,ey);
-      lg.addColorStop(0,'rgba(255,140,25,0)');
-      lg.addColorStop(.55,`rgba(255,195,80,${(.78*a).toFixed(3)})`);
-      lg.addColorStop(1,`rgba(255,248,220,${(.98*a).toFixed(3)})`);
-      g.strokeStyle=lg;g.lineWidth=p.w;g.lineCap='round';
+      lg.addColorStop(0,'rgba(255,110,20,0)');
+      lg.addColorStop(.5,`rgba(255,185,65,${(.85*a).toFixed(3)})`);
+      lg.addColorStop(1,`rgba(255,252,228,${(.99*a).toFixed(3)})`);
+      g.strokeStyle=lg;g.lineWidth=p.w*1.25;g.lineCap='round';
       g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();
-      /* Bright white-hot bullet core & tip */
-      g.strokeStyle=`rgba(255,255,245,${(.92*a).toFixed(3)})`;g.lineWidth=p.w*.42;
+      /* White-hot supersonic bullet core & nose */
+      g.strokeStyle=`rgba(255,255,250,${(.96*a).toFixed(3)})`;g.lineWidth=p.w*.45;
       g.beginPath();g.moveTo((sx+ex)*.5,(sy+ey)*.5);g.lineTo(ex,ey);g.stroke();
-      g.fillStyle=`rgba(255,255,240,${a.toFixed(3)})`;
-      g.beginPath();g.arc(ex,ey,p.w*.62,0,7);g.fill();
+      g.fillStyle=`rgba(255,255,245,${a.toFixed(3)})`;
+      g.beginPath();g.arc(ex,ey,p.w*.72,0,7);g.fill();
+      g.restore();
+    }else if(p.t==='impact'){
+      g.save();g.globalCompositeOperation='lighter';
+      const rad=p.r*(.4+k*.9);
+      const ig=g.createRadialGradient(p.x,p.y,0,p.x,p.y,rad);
+      ig.addColorStop(0,`rgba(255,250,220,${(.75*a).toFixed(3)})`);
+      ig.addColorStop(.45,`rgba(255,165,55,${(.38*a).toFixed(3)})`);
+      ig.addColorStop(1,'rgba(255,90,10,0)');
+      g.fillStyle=ig;g.beginPath();g.arc(p.x,p.y,rad,0,7);g.fill();
+      for(let i=0;i<5;i++){
+        const ang=p.ang+i*1.256;
+        g.strokeStyle=`rgba(255,235,160,${(.8*a).toFixed(3)})`;g.lineWidth=1.5;
+        g.beginPath();g.moveTo(p.x+Math.cos(ang)*rad*.2,p.y+Math.sin(ang)*rad*.2);
+        g.lineTo(p.x+Math.cos(ang)*rad*1.15,p.y+Math.sin(ang)*rad*1.15);g.stroke();
+      }
       g.restore();
     }else if(p.t==='spark'){
-      const ox=p.x,oy=p.y;p.x+=p.vx;p.y+=p.vy;p.vx*=.9;p.vy=p.vy*.9+.45;
+      const ox=p.x,oy=p.y;p.x+=p.vx;p.y+=p.vy;p.vx*=.89;p.vy=p.vy*.89+.48;
       g.save();g.globalCompositeOperation='lighter';
-      g.strokeStyle=`rgba(255,210,120,${(.9*a).toFixed(3)})`;g.lineWidth=1.6;
+      g.strokeStyle=p.hot?`rgba(255,248,200,${(.95*a).toFixed(3)})`:`rgba(255,180,65,${(.92*a).toFixed(3)})`;
+      g.lineWidth=p.hot?2.2:1.6;
       g.beginPath();g.moveTo(ox,oy);g.lineTo(p.x,p.y);g.stroke();
       g.restore();
     }else if(p.t==='shell'){
-      p.x+=p.vx;p.y+=p.vy;p.vy+=.65;p.rot+=p.vr;
+      p.x+=p.vx;p.y+=p.vy;p.vy+=.68;p.rot+=p.vr;
       g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.globalAlpha=Math.min(1,a*2.2);
-      g.fillStyle='#d4a64a';g.fillRect(-6,-2.3,12,4.6);
-      g.fillStyle='#fff3c4';g.fillRect(-4.5,-1.6,7.5,1.4);
+      const sw=p.big?15:12,sh=p.big?5.2:4.4;
+      g.fillStyle='#c99332';g.fillRect(-sw/2,-sh/2,sw,sh);
+      g.fillStyle='#fff6cf';g.fillRect(-sw/2+1.5,-sh/2+.6,sw*.65,sh*.32);
+      g.fillStyle='#785016';g.fillRect(sw/2-2.2,-sh/2,2.2,sh);
       g.restore();
     }
     return p.age<p.life;
@@ -2072,7 +2148,7 @@ function reload(){
   const w=curWpn();
   if(reloadAt||ammo===w.mag||ended)return;
   reloadAt=clock()+w.reload;burstLeft=0;say('RELOADING '+w.name+'…',Math.round(w.reload*900));
-  sfxReload(w.reload);vib([30,520,45,240,55]);
+  sfxReload(w.reload,w.id);vib([30,520,45,240,55]);
 }
 function fireOnce(){
   const t=clock(),w=curWpn(),over=solo&&t<overdriveUntil;
@@ -2285,8 +2361,8 @@ R.setAnimationLoop(()=>{
     const l=reloadAt?1-(reloadAt-t)/w.reload:1,r=l<1?Math.min(1,Math.sin(Math.max(0,l)*Math.PI)*2):0;
     if(bolt)bolt.position.z=kick*.48;
     if(mag)mag.position.y=l>.15&&l<.75?-Math.sin((l-.15)/.6*Math.PI)*2:0;
-    flash.color.set(0xffcf86);
-    flash.intensity=a<.045?(w.id==='ump45'?18:w.id==='awm'?85:58):0;
+    flash.color.set(0xffb85c);
+    flash.intensity=a<.065?(1-a/.065)*(w.id==='ump45'?34:w.id==='awm'?135:92):0;
     if(home){
       if(activeGunObj)activeGunObj.traverse(o=>{if(/^(support|trig$|trigarm|trigcuff|trigknuckle)/i.test(o.name))o.visible=false});
       const b=$('hero').getBoundingClientRect(),d=16,wh=hh*d,ux=(b.left+b.width/2)/W*2-1,uy=1-(b.top+b.height/2)/H*2;
@@ -2304,7 +2380,7 @@ R.setAnimationLoop(()=>{
       rig.position.z+=recZ;rig.position.y+=recZ*.14;
       rig.rotation.set((.06+r*.35)*(1-ads)+recPitch,.2*(1-ads)+r*.4,r*.8+recRoll);
     }
-    flash.position.copy(rig.position).add(new V(-1,1,-3));
+    if(tip){rig.updateMatrixWorld(true);tip.getWorldPosition(flash.position)}else{flash.position.copy(rig.position).add(new V(-1,1,-3))}
     R.clearDepth();R.render(view,gcam);
   }else if(playing&&showSniper){
     ads+=((aiming&&!reloadAt?1:0)-ads)*Math.min(1,dt*12);
