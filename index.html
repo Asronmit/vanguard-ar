@@ -53,78 +53,102 @@ input:focus{outline:none;border-color:var(--gold)}
 #hurt{z-index:4;opacity:0;transition:opacity .26s;box-shadow:inset 0 0 115px 40px rgba(200,15,25,.92)}
 #empfx{z-index:4;opacity:0;transition:opacity .45s;background:radial-gradient(circle,rgba(255,255,255,.72),transparent 72%)}
 
-/* ---------- AUTHENTIC PUBG / BATTLEGROUNDS MAIN MENU ---------- */
+/* ---------- AAA CINEMATIC PUBG / CODM HOME LOBBY ---------- */
 .screen{
-  position:fixed;inset:0;z-index:1;display:grid;justify-content:center;align-content:safe center;
-  grid-template-columns:minmax(0,430px);gap:16px;
-  padding:max(14px,env(safe-area-inset-top)) 22px 20px;text-align:center;overflow:auto;
+  position:fixed;inset:0;z-index:1;overflow:auto;
   background:
-    radial-gradient(ellipse 68% 48% at 24% 34%,rgba(242,169,0,.14),transparent 62%),
-    radial-gradient(ellipse 55% 42% at 80% 75%,rgba(80,95,115,.16),transparent 60%),
-    linear-gradient(170deg,#12171f 0%,#0a0d12 58%,#13161b 100%);
+    radial-gradient(ellipse 72% 55% at 28% 45%,rgba(242,169,0,.18),transparent 60%),
+    radial-gradient(ellipse 55% 50% at 85% 20%,rgba(68,96,130,.22),transparent 60%),
+    radial-gradient(circle at 50% 105%,rgba(242,130,0,.14),transparent 48%),
+    linear-gradient(155deg,#131923 0%,#090c11 52%,#14171e 100%);
 }
-.hero-col{display:flex;flex-direction:column;justify-content:center}
-.brand-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:2px}
+#home{
+  display:grid;grid-template-rows:auto 1fr;gap:12px;
+  padding:max(14px,env(safe-area-inset-top)) 24px max(16px,env(safe-area-inset-bottom));
+}
+.home-top{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.1);
+}
+.brand-lockup{text-align:left}
 .brand-pill{
-  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;
-  color:var(--gold);background:rgba(242,169,0,.1);border:1px solid rgba(242,169,0,.38);
-  padding:3px 12px;text-transform:uppercase;
+  display:inline-block;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2.8px;
+  color:var(--gold);background:rgba(242,169,0,.12);border-left:3px solid var(--gold);
+  padding:2px 10px;text-transform:uppercase;margin-bottom:3px;
 }
 h1{
-  font-family:Teko,Rajdhani,sans-serif;margin:0;font-size:56px;line-height:.88;letter-spacing:4px;
-  font-weight:700;text-transform:uppercase;color:#f5f7fa;
-  text-shadow:0 4px 20px rgba(0,0,0,.9);
+  font-family:Teko,Rajdhani,sans-serif;margin:0;font-size:48px;line-height:.84;letter-spacing:3.5px;
+  font-weight:700;text-transform:uppercase;color:#fff;
+  text-shadow:0 4px 20px rgba(0,0,0,.85);
 }
-h1 b{color:var(--gold);text-shadow:0 2px 18px rgba(242,169,0,.35)}
-.tagline{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--muted);margin-top:4px;text-transform:uppercase}
-.hero-stage{
-  position:relative;height:21vh;min-height:132px;margin:10px 0 8px;
-  background:radial-gradient(ellipse at center,rgba(242,169,0,.07),transparent 72%);
-  border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(242,169,0,.32);
+h1 b{color:var(--gold);text-shadow:0 0 24px rgba(242,169,0,.4)}
+.stats-strip{display:flex;gap:10px}
+.stat-box{
+  min-width:86px;background:rgba(16,21,29,.84);border:1px solid rgba(255,255,255,.12);
+  border-bottom:2px solid var(--gold);padding:5px 12px;text-align:center;
+  backdrop-filter:blur(8px);
 }
-.hero-stage::before,.hero-stage::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--gold);opacity:.65}
-.hero-stage::before{top:6px;left:6px;border-right:0;border-bottom:0}
-.hero-stage::after{bottom:6px;right:6px;border-left:0;border-top:0}
-#hero{width:100%;height:100%}
-
-/* Military Armory Selector */
-.armory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:7px}
-.gun-btn{
-  padding:8px 4px;font-family:Teko,Rajdhani,sans-serif;font-size:20px;line-height:1;letter-spacing:1.2px;
-  background:rgba(16,20,27,.92);border:1px solid rgba(255,255,255,.15);color:var(--muted);
-}
-.gun-btn small{display:block;font-family:'Share Tech Mono',monospace;font-size:9px;margin-top:2px;color:var(--khaki);letter-spacing:.4px}
-.gun-btn.active{
-  border-color:var(--gold);color:#fff;background:rgba(242,169,0,.16);
-  box-shadow:inset 0 -3px 0 var(--gold);
-}
-.gun-stats{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
-  background:rgba(10,13,18,.82);border:1px solid rgba(255,255,255,.1);padding:7px 11px;
-  font-family:'Share Tech Mono',monospace;font-size:10px;text-align:left;color:var(--khaki);
-}
-.gbar{height:4px;background:rgba(255,255,255,.12);margin-top:4px;overflow:hidden}.gbar i{display:block;height:100%;background:var(--gold);transition:width .2s}
-
-.stats-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:7px}
-.stat-box{background:rgba(14,18,24,.9);border:1px solid rgba(255,255,255,.12);border-top:2px solid var(--gold);padding:6px 4px}
 .stat-box small{display:block;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1.2px;color:var(--muted)}
 .stat-box b{font-family:Teko,sans-serif;font-size:24px;line-height:1;color:#fff}
 
+.home-body{
+  display:grid;grid-template-columns:1fr;gap:18px;align-items:center;max-width:1180px;width:100%;margin:0 auto;
+}
+.hero-col{display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:left}
+.hero-stage{
+  position:relative;height:26vh;min-height:155px;overflow:hidden;
+  background:radial-gradient(ellipse 68% 58% at 50% 56%,rgba(242,169,0,.13),rgba(10,14,20,.45) 70%);
+  border:1px solid rgba(255,255,255,.1);border-bottom:2px solid rgba(242,169,0,.45);
+}
+.hero-stage::before,.hero-stage::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--gold);opacity:.75;z-index:1}
+.hero-stage::before{top:8px;left:8px;border-right:0;border-bottom:0}
+.hero-stage::after{bottom:8px;right:8px;border-left:0;border-top:0}
+#hero-wm{
+  position:absolute;left:18px;bottom:4px;font-family:Teko,sans-serif;font-size:78px;line-height:.82;
+  letter-spacing:6px;color:rgba(255,255,255,.06);pointer-events:none;text-transform:uppercase;
+}
+#hero-sub{
+  position:absolute;top:10px;right:14px;font-family:'Share Tech Mono',monospace;font-size:11px;
+  letter-spacing:2px;color:var(--gold);background:rgba(0,0,0,.55);padding:3px 9px;border:1px solid rgba(242,169,0,.3);
+}
+#hero{width:100%;height:100%}
+
+/* Military Armory Selector */
+.armory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gun-btn{
+  padding:9px 6px;font-family:Teko,Rajdhani,sans-serif;font-size:22px;line-height:1;letter-spacing:1.4px;
+  background:rgba(16,21,29,.88);border:1px solid rgba(255,255,255,.14);color:var(--muted);text-align:center;
+}
+.gun-btn small{display:block;font-family:'Share Tech Mono',monospace;font-size:9px;margin-top:2px;color:var(--khaki);letter-spacing:.4px}
+.gun-btn.active{
+  border-color:var(--gold);color:#fff;
+  background:linear-gradient(180deg,rgba(242,169,0,.24),rgba(120,76,0,.16));
+  box-shadow:inset 0 -3px 0 var(--gold),0 6px 18px rgba(242,169,0,.18);
+}
+.gun-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+  background:rgba(12,16,22,.82);border:1px solid rgba(255,255,255,.1);padding:8px 14px;
+  font-family:'Share Tech Mono',monospace;font-size:10px;text-align:left;color:var(--khaki);
+}
+.gbar{height:5px;background:rgba(255,255,255,.12);margin-top:4px;overflow:hidden}.gbar i{display:block;height:100%;background:linear-gradient(90deg,#f2a900,#ffdc6b);transition:width .22s}
+
 .card{
-  background:var(--panel);border:1px solid var(--border);border-top:3px solid var(--gold);
-  padding:16px;display:grid;gap:10px;backdrop-filter:blur(14px);
-  box-shadow:0 20px 50px rgba(0,0,0,.7);
+  background:rgba(13,17,24,.88);border:1px solid rgba(255,255,255,.14);border-top:3px solid var(--gold);
+  padding:18px;display:grid;gap:10px;backdrop-filter:blur(16px);text-align:center;
+  box-shadow:0 24px 60px rgba(0,0,0,.72);
 }
 .card-head{display:flex;justify-content:space-between;align-items:center;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--gold);border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:6px}
 #solo{
-  background:linear-gradient(180deg,#f7b71d,#d48800);color:#120d00;border:1px solid #ffdd75;
-  font-family:Teko,Rajdhani,sans-serif;font-size:26px;line-height:1;letter-spacing:2.4px;padding:12px 14px;
-  box-shadow:0 6px 24px rgba(242,169,0,.32);
+  background:linear-gradient(180deg,#ffc533,#d68600);color:#120c00;border:1px solid #ffe48f;
+  font-family:Teko,Rajdhani,sans-serif;font-size:28px;line-height:1;letter-spacing:2.6px;padding:13px 14px;
+  box-shadow:0 8px 28px rgba(242,169,0,.36);
 }
-#solo:hover{background:linear-gradient(180deg,#ffc93c,#e09200);border-color:#fff}
+#solo small{display:block;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.4px;color:#2b1a00;margin-top:2px}
+#solo:hover{background:linear-gradient(180deg,#ffd257,#e59400);border-color:#fff}
 .divider{display:flex;align-items:center;gap:10px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
 .two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
+#lobby{display:grid;justify-content:center;align-content:safe center;grid-template-columns:minmax(0,430px);padding:20px}
 .list{min-height:84px;background:rgba(8,11,16,.88);border:1px solid rgba(255,255,255,.14);padding:8px;text-align:left;font-size:14px}
 .list-head{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1.6px;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:3px}
 .pick{outline:2px solid var(--gold);box-shadow:0 0 14px rgba(242,169,0,.35)}
@@ -137,8 +161,8 @@ h1 b{color:var(--gold);text-shadow:0 2px 18px rgba(242,169,0,.35)}
 #fs{font-size:12px;color:var(--muted);line-height:1.35}
 
 @media (orientation:landscape){
-  #home{grid-template-columns:minmax(0,445px) minmax(0,370px);column-gap:26px;align-items:center}
-  .hero-stage{height:30vh;min-height:155px}
+  .home-body{grid-template-columns:minmax(0,1.3fr) minmax(320px,390px);column-gap:28px}
+  .hero-stage{height:38vh;min-height:210px}
 }
 
 /* ---------- AUTHENTIC PUBG / BATTLEGROUNDS IN-GAME HUD ---------- */
@@ -354,21 +378,10 @@ h1 b{color:var(--gold);text-shadow:0 2px 18px rgba(242,169,0,.35)}
 
 <!-- HOME SCREEN & ARMORY -->
 <div id="home" class="screen">
-  <div class="hero-col">
-    <div class="brand-row"><span class="brand-pill">ROSHVEX // TACTICAL AR EDITION</span></div>
-    <h1>ROSHVEX: <b>BATTLEGROUNDS</b></h1>
-    <div class="tagline">Realistic 3D Arsenal • 3x Sniper Optics • 5v5 AR</div>
-    <div class="hero-stage"><div id="hero"></div></div>
-    <div class="armory-grid" id="armory">
-      <button class="gun-btn active" data-w="m416" type="button">M416<small>5.56 AR • 2x</small></button>
-      <button class="gun-btn" data-w="akm" type="button">AKM<small>7.62 AR • 2x</small></button>
-      <button class="gun-btn" data-w="awm" type="button">AWM<small>.300 SNIPER • 3x</small></button>
-      <button class="gun-btn" data-w="ump45" type="button">UMP45<small>.45 SMG • 1.5x</small></button>
-    </div>
-    <div class="gun-stats">
-      <div>DAMAGE<div class="gbar"><i id="gs-dmg" style="width:55%"></i></div></div>
-      <div>FIRE RATE<div class="gbar"><i id="gs-rate" style="width:82%"></i></div></div>
-      <div>OPTIC ZOOM<div class="gbar"><i id="gs-zoom" style="width:66%"></i></div></div>
+  <div class="home-top">
+    <div class="brand-lockup">
+      <div class="brand-pill">ROSHVEX // TACTICAL AR WARFARE</div>
+      <h1>ROSHVEX: <b>BATTLEGROUNDS</b></h1>
     </div>
     <div class="stats-strip">
       <div class="stat-box"><small>Best Score</small><b id="st-best">0</b></div>
@@ -376,25 +389,45 @@ h1 b{color:var(--gold);text-shadow:0 2px 18px rgba(242,169,0,.35)}
       <div class="stat-box"><small>Total Kills</small><b id="st-kills">0</b></div>
     </div>
   </div>
-  <div class="card">
-    <div class="card-head"><span>DEPLOYMENT TERMINAL</span><span id="armory-tag">LOADOUT: M416</span></div>
-    <button id="solo">Deploy // Solo Ops</button>
-    <div class="divider">Multiplayer 5v5 Squads</div>
-    <input id="name" maxlength="12" placeholder="CALLSIGN (E.G. ROSHAN)" aria-label="Callsign">
-    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.8px;color:var(--muted)">SELECT SQUAD BEFORE JOINING</div>
-    <div class="two">
-      <button id="join-red" class="red team-pick pick" type="button">Red Squad</button>
-      <button id="join-blue" class="blue team-pick" type="button">Blue Squad</button>
+  <div class="home-body">
+    <div class="hero-col">
+      <div class="hero-stage">
+        <div id="hero-wm">M416</div>
+        <div id="hero-sub">5.56mm AR • 2x OPTIC</div>
+        <div id="hero"></div>
+      </div>
+      <div class="armory-grid" id="armory">
+        <button class="gun-btn active" data-w="m416" type="button">M416<small>5.56 AR • 2x</small></button>
+        <button class="gun-btn" data-w="akm" type="button">AKM<small>7.62 AR • 2x</small></button>
+        <button class="gun-btn" data-w="awm" type="button">AWM<small>.300 SNIPER • 3x</small></button>
+        <button class="gun-btn" data-w="ump45" type="button">UMP45<small>.45 SMG • 1.5x</small></button>
+      </div>
+      <div class="gun-stats">
+        <div>DAMAGE<div class="gbar"><i id="gs-dmg" style="width:58%"></i></div></div>
+        <div>FIRE RATE<div class="gbar"><i id="gs-rate" style="width:84%"></i></div></div>
+        <div>OPTIC ZOOM<div class="gbar"><i id="gs-zoom" style="width:66%"></i></div></div>
+      </div>
     </div>
-    <button id="host" class="red">Host Tactical Room</button>
-    <div class="two">
-      <input id="joincode" maxlength="4" inputmode="numeric" placeholder="4-DIGIT CODE" aria-label="Room code">
-      <button id="join" class="blue">Join</button>
+    <div class="card">
+      <div class="card-head"><span>DEPLOYMENT TERMINAL</span><span id="armory-tag">LOADOUT: M416</span></div>
+      <button id="solo">Deploy // Solo Ops<small>360° DRONE ASSAULT • EQUIPPED GUN</small></button>
+      <div class="divider">Multiplayer 5v5 Squads</div>
+      <input id="name" maxlength="12" placeholder="CALLSIGN (E.G. ROSHAN)" aria-label="Callsign">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.8px;color:var(--muted)">SELECT SQUAD BEFORE JOINING</div>
+      <div class="two">
+        <button id="join-red" class="red team-pick pick" type="button">Red Squad</button>
+        <button id="join-blue" class="blue team-pick" type="button">Blue Squad</button>
+      </div>
+      <button id="host" class="red">Host Tactical Room</button>
+      <div class="two">
+        <input id="joincode" maxlength="4" inputmode="numeric" placeholder="4-DIGIT CODE" aria-label="Room code">
+        <button id="join" class="blue">Join</button>
+      </div>
+      <div id="err" role="alert"></div>
+      <button id="simbtn" hidden>Launch Tactical Sim (No Camera)</button>
+      <button id="installbtn" class="ghost" hidden>Install App (Android / iOS)</button>
+      <div id="fs" hidden></div>
     </div>
-    <div id="err" role="alert"></div>
-    <button id="simbtn" hidden>Launch Tactical Sim (No Camera)</button>
-    <button id="installbtn" class="ghost" hidden>Install App (Android / iOS)</button>
-    <div id="fs" hidden></div>
   </div>
 </div>
 
@@ -790,10 +823,12 @@ const simGroup=new THREE.Group();simGroup.visible=false;
   world.add(simGroup);
 }
 
-/* Build all 4 realistic sculpted 3D weapons from rifle.glb + machined PBR attachments */
-const matMachined=new THREE.MeshStandardMaterial({color:0x1b2028,metalness:.9,roughness:.24});
-const matOpticGlass=new THREE.MeshStandardMaterial({color:0x00e5ff,emissive:0x004860,metalness:.95,roughness:.08});
-const matBrassAccent=new THREE.MeshStandardMaterial({color:0xd89b3c,metalness:.85,roughness:.28});
+/* Build 4 unmistakably distinct sculpted 3D weapons from rifle.glb + real military finishes & hardware */
+const matMachined=new THREE.MeshStandardMaterial({color:0x1a1e24,metalness:.88,roughness:.26});
+const matOpticGlass=new THREE.MeshStandardMaterial({color:0x1b3038,emissive:0x06161c,metalness:.96,roughness:.06});
+const matBrassAccent=new THREE.MeshStandardMaterial({color:0xd89b3c,metalness:.82,roughness:.3});
+const matWoodAK=new THREE.MeshStandardMaterial({color:0x8a481e,metalness:.06,roughness:.58});
+const matOliveSniper=new THREE.MeshStandardMaterial({color:0x3f4f36,metalness:.22,roughness:.52});
 
 function makeSculptedVariant(baseScene,{tint,metalness,roughness,scale,attachment}){
   const clone=baseScene.clone(true);
@@ -809,44 +844,63 @@ function makeSculptedVariant(baseScene,{tint,metalness,roughness,scale,attachmen
   });
   clone.scale.set(scale[0],scale[1],scale[2]);
   const tipNode=clone.getObjectByName('Tip');
+  const magNode=clone.getObjectByName('Mag');
   const box3=new THREE.Box3().setFromObject(clone);
   const sz=new V(),ctr=new V();box3.getSize(sz);box3.getCenter(ctr);
 
   if(attachment==='scope'&&tipNode){
-    /* Machined 3x telescopic sniper optic + long fluted muzzle extension */
+    /* AWM: Huge 3x military sniper scope + long fluted barrel + muzzle brake + folded bipod */
     const scopeG=new THREE.Group();
-    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,sz.z*.26,18),matMachined);
+    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,sz.z*.32,18),matMachined);
     tube.rotation.x=Math.PI/2;scopeG.add(tube);
-    const bell=new THREE.Mesh(new THREE.CylinderGeometry(.155,.105,sz.z*.11,18),matMachined);
-    bell.rotation.x=Math.PI/2;bell.position.z=-sz.z*.16;scopeG.add(bell);
-    const eyeBell=new THREE.Mesh(new THREE.CylinderGeometry(.115,.135,sz.z*.08,18),matMachined);
-    eyeBell.rotation.x=Math.PI/2;eyeBell.position.z=sz.z*.14;scopeG.add(eyeBell);
-    const lens=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.02,18),matOpticGlass);
-    lens.rotation.x=Math.PI/2;lens.position.z=sz.z*.182;scopeG.add(lens);
-    const turret=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.11,12),matBrassAccent);
-    turret.position.y=.12;scopeG.add(turret);
-    scopeG.position.set(ctr.x,box3.max.y+.06,ctr.z);
+    const bell=new THREE.Mesh(new THREE.CylinderGeometry(.18,.12,sz.z*.13,18),matMachined);
+    bell.rotation.x=Math.PI/2;bell.position.z=-sz.z*.2;scopeG.add(bell);
+    const eyeBell=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,sz.z*.09,18),matMachined);
+    eyeBell.rotation.x=Math.PI/2;eyeBell.position.z=sz.z*.17;scopeG.add(eyeBell);
+    const lens=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.02,18),matOpticGlass);
+    lens.rotation.x=Math.PI/2;lens.position.z=sz.z*.218;scopeG.add(lens);
+    const turret=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.13,12),matBrassAccent);
+    turret.position.y=.14;scopeG.add(turret);
+    scopeG.position.set(ctr.x,box3.max.y+.08,ctr.z);
     clone.add(scopeG);
-    /* Precision extended sniper barrel + muzzle brake */
-    const ext=new THREE.Mesh(new THREE.CylinderGeometry(.055,.065,.95,16),matMachined);
-    ext.rotation.x=Math.PI/2;ext.position.copy(tipNode.position).add(new V(0,0,-.45));
+    const ext=new THREE.Mesh(new THREE.CylinderGeometry(.06,.075,1.45,16),matMachined);
+    ext.rotation.x=Math.PI/2;ext.position.copy(tipNode.position).add(new V(0,0,-.72));
     clone.add(ext);
-    const brake=new THREE.Mesh(new THREE.BoxGeometry(.16,.13,.34),matMachined);
-    brake.position.copy(tipNode.position).add(new V(0,0,-.96));
+    const brake=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.44),matMachined);
+    brake.position.copy(tipNode.position).add(new V(0,0,-1.48));
     clone.add(brake);
-    tipNode.position.z-=1.12;
+    /* Olive cheek rest + bipod legs */
+    const cheek=new THREE.Mesh(new THREE.BoxGeometry(sz.x*.65,.18,sz.z*.16),matOliveSniper);
+    cheek.position.set(ctr.x,box3.max.y-.18,box3.max.z-sz.z*.18);clone.add(cheek);
+    [-.2,.2].forEach(ox=>{
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.0,10),matMachined);
+      leg.rotation.x=Math.PI/2-.22;leg.position.copy(tipNode.position).add(new V(ox,-.28,.35));clone.add(leg);
+    });
+    tipNode.position.z-=1.68;
   }else if(attachment==='suppressor'&&tipNode){
-    /* Sleek machined tactical suppressor for UMP45 */
-    const sup=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,1.05,18),matMachined);
-    sup.rotation.x=Math.PI/2;sup.position.copy(tipNode.position).add(new V(0,0,-.5));
+    /* UMP45: Chunky tactical suppressor + vertical foregrip + long straight SMG stick mag */
+    const sup=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,1.35,18),matMachined);
+    sup.rotation.x=Math.PI/2;sup.position.copy(tipNode.position).add(new V(0,0,-.66));
     clone.add(sup);
-    tipNode.position.z-=1.02;
-  }else if(attachment==='comp'&&tipNode){
-    /* Heavy AKM 7.62 compensator */
-    const comp=new THREE.Mesh(new THREE.CylinderGeometry(.085,.075,.38,16),matMachined);
-    comp.rotation.x=Math.PI/2;comp.position.copy(tipNode.position).add(new V(0,0,-.18));
+    const vgrip=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.55,12),matMachined);
+    vgrip.position.copy(tipNode.position).add(new V(0,-.36,.95));clone.add(vgrip);
+    if(magNode){magNode.scale.set(.85,1.35,.72)}
+    tipNode.position.z-=1.32;
+  }else if(attachment==='akm'&&tipNode){
+    /* AKM: Iconic chestnut-wood handguard & buttstock furniture + curved banana mag + slant brake */
+    const hg=new THREE.Mesh(new THREE.BoxGeometry(sz.x*.78,sz.y*.26,sz.z*.26),matWoodAK);
+    hg.position.set(ctr.x,ctr.y+.05,ctr.z-sz.z*.18);clone.add(hg);
+    const stk=new THREE.Mesh(new THREE.BoxGeometry(sz.x*.62,sz.y*.28,sz.z*.24),matWoodAK);
+    stk.position.set(ctr.x,ctr.y-.04,box3.max.z-sz.z*.14);clone.add(stk);
+    const comp=new THREE.Mesh(new THREE.CylinderGeometry(.095,.08,.45,16),matMachined);
+    comp.rotation.x=Math.PI/2;comp.position.copy(tipNode.position).add(new V(0,0,-.22));
     clone.add(comp);
-    tipNode.position.z-=.36;
+    if(magNode){
+      magNode.scale.set(1.05,1.25,1.15);
+      const curve=new THREE.Mesh(new THREE.BoxGeometry(.22,.65,.34),matMachined);
+      curve.position.set(0,-.42,-.18);curve.rotation.x=-.42;magNode.add(curve);
+    }
+    tipNode.position.z-=.44;
   }
   return clone;
 }
@@ -862,6 +916,8 @@ function selectWeapon(id){
   if(m){mag=m.getObjectByName('Mag');bolt=m.getObjectByName('Slide');tip=m.getObjectByName('Tip')}
   document.querySelectorAll('.gun-btn').forEach(b=>b.classList.toggle('active',b.dataset.w===id));
   $('armory-tag').textContent='LOADOUT: '+w.name;
+  $('hero-wm').textContent=w.name;
+  $('hero-sub').textContent=w.cal+' • '+w.scopeLbl;
   $('gs-dmg').style.width=w.dmgBar+'%';
   $('gs-rate').style.width=w.rateBar+'%';
   $('gs-zoom').style.width=w.zoomBar+'%';
@@ -873,9 +929,9 @@ const loader=new GLTFLoader(),fail=()=>$('err').textContent='3D assets failed to
 loader.load('rifle.glb',g=>{
   const base=g.scene;
   gunModels.m416=makeSculptedVariant(base,{tint:0xffffff,scale:[1,1,1]});
-  gunModels.akm=makeSculptedVariant(base,{tint:0xdca674,metalness:.85,roughness:.32,scale:[1.06,1.05,1.03],attachment:'comp'});
-  gunModels.awm=makeSculptedVariant(base,{tint:0x8aa884,metalness:.72,roughness:.36,scale:[.96,.96,1.18],attachment:'scope'});
-  gunModels.ump45=makeSculptedVariant(base,{tint:0x8da4bd,metalness:.82,roughness:.38,scale:[.95,.95,.82],attachment:'suppressor'});
+  gunModels.akm=makeSculptedVariant(base,{tint:0x8c7058,metalness:.84,roughness:.34,scale:[1.06,1.05,1.03],attachment:'akm'});
+  gunModels.awm=makeSculptedVariant(base,{tint:0x667d5e,metalness:.55,roughness:.44,scale:[.96,.96,1.22],attachment:'scope'});
+  gunModels.ump45=makeSculptedVariant(base,{tint:0x6e7c8c,metalness:.8,roughness:.4,scale:[.94,.94,.74],attachment:'suppressor'});
   Object.values(gunModels).forEach(m=>{m.visible=false;rig.add(m)});
   loaded++;selectWeapon(wpnId);
 },undefined,fail);
