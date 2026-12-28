@@ -252,7 +252,7 @@ h1 b{
 #game #fire,#game #aim,#game #reload,#game #wmode,#game .top-btn{
   opacity:.64;transition:opacity .16s,transform .1s,border-color .15s,background .15s;
 }
-#game.mp-mode #fire,#game.mp-mode #aim,#game.mp-mode #reload,#game.mp-mode #wmode,#game.mp-mode #mp-wpns,#game.mp-mode .top-btn{
+#game.mp-mode #fire,#game.mp-mode #aim,#game.mp-mode #reload,#game.mp-mode #wmode,#game.mp-mode #mp-wpns,#game.mp-mode .top-btn,#game.mp-mode #hp-plate{
   opacity:.54;
 }
 #game #fire:hover,#game #fire:active,#game #aim:hover,#game #aim:active,#game #reload:hover,#game #reload:active,#game #wmode:hover,#game #wmode:active,#game .top-btn:hover,#game .top-btn:active{
@@ -409,17 +409,17 @@ h1 b{
 }
 #guide:empty{display:none}
 
-/* Bottom-Center PUBG Health & Weapon Plate */
+/* Compact Translucent Top-Right Armor // HP Bar (not in center, matches button opacity!) */
 #hp-plate{
-  left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);z-index:3;
-  width:min(46vw,290px);padding:7px 12px;background:rgba(12,16,22,.82);
-  border:1px solid rgba(255,255,255,.16);pointer-events:none;
+  right:calc(env(safe-area-inset-right) + 132px);top:calc(env(safe-area-inset-top) + 10px);left:auto;bottom:auto;transform:none;z-index:3;
+  width:126px;padding:4px 8px;border-radius:6px;background:rgba(12,16,22,.72);
+  border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);pointer-events:none;opacity:.64;
 }
-.plate-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
-.plate-lbl{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.6px;color:var(--khaki)}
-#hpn{font-family:Teko,sans-serif;font-size:24px;line-height:.9;color:#fff}
-#life{height:8px;width:100%;background:rgba(255,255,255,.16);overflow:hidden}
-#life i{display:block;height:100%;width:100%;background:#f2f5f8;transition:width .2s,background .2s}
+.plate-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.plate-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1.2px;color:var(--khaki)}
+#hpn{font-family:Teko,sans-serif;font-size:19px;line-height:.88;color:#fff}
+#life{height:5px;width:100%;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+#life i{display:block;height:100%;width:100%;border-radius:99px;background:#f2f5f8;transition:width .2s,background .2s}
 
 /* Left-Side Tactical Controls */
 .tac-btn{
