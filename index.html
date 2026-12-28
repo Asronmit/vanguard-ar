@@ -222,23 +222,34 @@ h1 b{
   .card{padding:12px;gap:7px}
 }
 
-/* Clean Tactical HUD: Show FIRE, SCOPE, RELOAD, AUTO + Gun Switcher (hide extra clutter buttons) */
+/* Clean Tactical HUD: Show FIRE, SCOPE, RELOAD, AUTO + Small Left-Side Gun Switcher */
 #move-bar,#throwbtn,#grenswitch{display:none!important}
-/* Gun Changeable Bar (centered cleanly above HP bar — zero overlap on any screen size!) */
+/* Small Vertical Gun Switcher on the LEFT side (never blocks center or HP bar!) */
 #mp-wpns{
-  left:50%;bottom:calc(env(safe-area-inset-bottom) + 68px);transform:translateX(-50%);z-index:3;
-  display:flex;gap:6px;padding:5px;border-radius:10px;
-  background:rgba(10,14,20,.84);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);
-  box-shadow:0 8px 24px rgba(0,0,0,.55);
+  left:calc(env(safe-area-inset-left) + 12px);top:50%;transform:translateY(-50%);z-index:3;
+  display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:8px;
+  background:rgba(10,14,20,.46);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);
+  opacity:.66;transition:opacity .16s;
 }
+#mp-wpns:hover,#mp-wpns:active{opacity:.98}
 .mp-gun-btn{
-  padding:6px 12px;border-radius:7px;font-family:Teko,sans-serif;font-size:19px;line-height:1;letter-spacing:1.2px;
-  background:rgba(20,26,36,.92);border:1px solid rgba(255,255,255,.16);color:var(--khaki);
+  padding:4px 8px;min-width:54px;border-radius:5px;font-family:Teko,sans-serif;font-size:15px;line-height:1;letter-spacing:1px;
+  background:rgba(18,24,34,.74);border:1px solid rgba(255,255,255,.16);color:var(--khaki);
   transition:transform .12s,border-color .15s,background .15s;
 }
 .mp-gun-btn.active{
-  background:linear-gradient(180deg,rgba(242,169,0,.36),rgba(160,92,0,.28));
-  border-color:var(--gold);color:#fff;box-shadow:0 0 14px rgba(242,169,0,.4);
+  background:linear-gradient(180deg,rgba(242,169,0,.44),rgba(160,92,0,.32));
+  border-color:var(--gold);color:#fff;box-shadow:0 0 10px rgba(242,169,0,.35);
+}
+/* Screen-adaptive translucent HUD button opacity (crystal-clear AR view in Solo & Multiplayer) */
+#game #fire,#game #aim,#game #reload,#game #wmode,#game .top-btn{
+  opacity:.64;transition:opacity .16s,transform .1s,border-color .15s,background .15s;
+}
+#game.mp-mode #fire,#game.mp-mode #aim,#game.mp-mode #reload,#game.mp-mode #wmode,#game.mp-mode #mp-wpns,#game.mp-mode .top-btn{
+  opacity:.54;
+}
+#game #fire:hover,#game #fire:active,#game #aim:hover,#game #aim:active,#game #reload:hover,#game #reload:active,#game #wmode:hover,#game #wmode:active,#game .top-btn:hover,#game .top-btn:active{
+  opacity:.98;
 }
 #ally-list{
   right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 148px);z-index:3;
@@ -860,23 +871,43 @@ function decodeAllSFX(){
     }
   });
 }
-function playSample(key,vol=1,rate=1,rev=.35){
+const shotVoices=[];
+function playSample(key,vol=1,rate=1,rev=0,isShot=false){
   if(!ac||muted||!sfxBuf[key])return false;
-  const t=ac.currentTime,src=ac.createBufferSource();
+  const t=ac.currentTime;
+  /* Cap simultaneous gunfire voices to 4 with smooth 20ms fade-out (zero audio glitching/crackling!) */
+  if(isShot){
+    while(shotVoices.length>=4){
+      const old=shotVoices.shift();
+      try{old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(Math.max(.001,old.g.gain.value),t);old.g.gain.exponentialRampToValueAtTime(.0001,t+.02);old.s.stop(t+.025)}catch(e){}
+    }
+  }
+  const src=ac.createBufferSource();
   src.buffer=sfxBuf[key];src.playbackRate.value=rate;
-  const g=ac.createGain();g.gain.value=vol;
+  const g=ac.createGain();
+  /* Clean 2ms anti-click fade-in */
+  g.gain.setValueAtTime(.001,t);
+  g.gain.linearRampToValueAtTime(vol,t+.002);
   src.connect(g);g.connect(masterGain);
-  if(rev>0&&reverbNode){const rg=ac.createGain();rg.gain.value=rev;g.connect(rg).connect(reverbNode)}
-  src.start(t);return true;
+  if(rev>0&&reverbNode&&!isShot){const rg=ac.createGain();rg.gain.value=rev;g.connect(rg).connect(reverbNode)}
+  src.start(t);
+  if(isShot){
+    const entry={s:src,g};shotVoices.push(entry);
+    src.onended=()=>{const idx=shotVoices.indexOf(entry);if(idx>=0)shotVoices.splice(idx,1);try{src.disconnect();g.disconnect()}catch(e){}};
+  }else{
+    src.onended=()=>{try{src.disconnect();g.disconnect()}catch(e){}};
+  }
+  return true;
 }
 function initAudio(){
   if(ac){if(ac.state==='suspended')ac.resume();decodeAllSFX();return true}
   try{
     ac=new (window.AudioContext||window.webkitAudioContext)();
+    const bassEQ=ac.createBiquadFilter();bassEQ.type='lowshelf';bassEQ.frequency.value=125;bassEQ.gain.value=3.5;
     const comp=ac.createDynamicsCompressor();
-    comp.threshold.value=-8;comp.knee.value=10;comp.ratio.value=10;comp.attack.value=.001;comp.release.value=.12;
-    masterGain=ac.createGain();masterGain.gain.value=.95;
-    masterGain.connect(comp).connect(ac.destination);
+    comp.threshold.value=-6;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.14;
+    masterGain=ac.createGain();masterGain.gain.value=.84;
+    masterGain.connect(bassEQ).connect(comp).connect(ac.destination);
     /* 2s white/pink noise buffer */
     const len=Math.floor(ac.sampleRate*2);
     noiseBuf=ac.createBuffer(1,len,ac.sampleRate);
@@ -965,14 +996,10 @@ function playTone({f1=160,f2=40,dur=.15,type='sine',vol=.4,when=0,rev=0,sat=fals
 }
 function gunshot(vol=1,id=wpnId){
   if(!initAudio()||muted)return;
-  const j=rnd(.96,1.04);
-  /* 1. Primary: Real studio-recorded weapon audio + outdoor reverb + sub-bass punch */
+  const j=rnd(.97,1.03);
+  /* 1. Primary: Clean, glitch-free studio-recorded weapon audio (voice-capped, zero convolver overload) */
   const sKey=id+'_fire';
-  if(playSample(sKey,id==='awm'?1.35*vol:1.18*vol,j,id==='awm'?.65:id==='ump45'?.2:.42)){
-    /* Add subtle chest-thump low-end punch so mobile speakers feel real recoil */
-    playTone({f1:id==='awm'?105:id==='akm'?125:145,f2:28,dur:id==='awm'?.22:.09,type:'sine',vol:(id==='awm'?.62:.32)*vol,sat:true});
-    return;
-  }
+  if(playSample(sKey,(id==='awm'?1.08:id==='akm'?.98:.92)*vol,j,0,true))return;
   /* 2. Fallback: procedural ballistic synth if sample is still loading */
   if(id==='awm'){
     playCrack(1.5*vol,.72*j,1.45);
@@ -2347,6 +2374,7 @@ function begin(n){
   $('scope-sniper').hidden=true;$('scope-holo').hidden=true;$('aim').classList.remove('active');
   simGroup.visible=simMode;$('cam').hidden=simMode;
   $('teams').hidden=solo;$('squad-badge').hidden=solo;$('mp-wpns').hidden=false;
+  $('game').classList.toggle('mp-mode',!solo);
   document.querySelectorAll('.mp-gun-btn').forEach(b=>b.classList.toggle('active',b.dataset.w===wpnId));
   if(!solo){$('squad-badge').textContent='SQUAD: '+me.team.toUpperCase()+' // TARGET: '+foe().toUpperCase();$('squad-badge').style.borderColor=me.team==='red'?'var(--red)':'var(--blue)'}
   show('game');hud();setAmbience(true);
