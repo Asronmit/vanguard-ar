@@ -224,22 +224,29 @@ h1 b{
 
 /* Clean Tactical HUD: Show FIRE, SCOPE, RELOAD, AUTO + Small Left-Side Gun Switcher */
 #move-bar,#throwbtn,#grenswitch{display:none!important}
-/* Small Vertical Gun Switcher on the LEFT side (never blocks center or HP bar!) */
+/* Small Vertical Gun Switcher on BOTTOM-LEFT above AUTO (never in vertical center of screen!) */
 #mp-wpns{
-  left:calc(env(safe-area-inset-left) + 12px);top:50%;transform:translateY(-50%);z-index:3;
+  left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 64px);top:auto;transform:none;z-index:3;
   display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:8px;
   background:rgba(10,14,20,.46);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);
   opacity:.66;transition:opacity .16s;
 }
 #mp-wpns:hover,#mp-wpns:active{opacity:.98}
 .mp-gun-btn{
-  padding:4px 8px;min-width:54px;border-radius:5px;font-family:Teko,sans-serif;font-size:15px;line-height:1;letter-spacing:1px;
-  background:rgba(18,24,34,.74);border:1px solid rgba(255,255,255,.16);color:var(--khaki);
+  padding:4px 8px;min-width:68px;border-radius:5px;font-family:Teko,sans-serif;font-size:15px;line-height:1;letter-spacing:1px;
+  background:rgba(18,24,34,.74);border:1px solid rgba(255,255,255,.16);color:var(--khaki);text-align:left;
   transition:transform .12s,border-color .15s,background .15s;
 }
+.mp-gun-btn.empty{opacity:.42;border-style:dashed}
 .mp-gun-btn.active{
   background:linear-gradient(180deg,rgba(242,169,0,.44),rgba(160,92,0,.32));
   border-color:var(--gold);color:#fff;box-shadow:0 0 10px rgba(242,169,0,.35);
+}
+#loot-btn{
+  left:50%;bottom:calc(env(safe-area-inset-bottom) + 74px);transform:translateX(-50%);z-index:4;
+  padding:8px 16px;border-radius:8px;font-family:Teko,sans-serif;font-size:21px;letter-spacing:1.5px;
+  background:linear-gradient(180deg,rgba(242,169,0,.92),rgba(185,105,0,.92));color:#140c00;
+  border:1px solid #ffe89c;box-shadow:0 0 22px rgba(242,169,0,.55);
 }
 /* Screen-adaptive translucent HUD button opacity (crystal-clear AR view in Solo & Multiplayer) */
 #game #fire,#game #aim,#game #reload,#game #wmode,#game .top-btn{
@@ -714,13 +721,14 @@ h1 b{
   <button id="grenswitch" class="tac-btn">TYPE ↻</button>
   <button id="aim" class="tac-btn">2x SCOPE</button>
   <button id="wmode" class="tac-btn">AUTO</button>
-  <!-- Gun Changeable Bar (always accessible in Solo & Multiplayer) -->
+  <!-- Bottom-Left Gun Switcher (2 PUBG Slots in Multiplayer; 4 guns in Solo) -->
   <div id="mp-wpns">
     <button class="mp-gun-btn active" data-w="m416" type="button">M416</button>
     <button class="mp-gun-btn" data-w="akm" type="button">AK-47</button>
     <button class="mp-gun-btn" data-w="awm" type="button">AWM</button>
     <button class="mp-gun-btn" data-w="ump45" type="button">UMP45</button>
   </div>
+  <button id="loot-btn" type="button" hidden>📦 PICK UP LOOT</button>
   <div id="hp-plate">
     <div class="plate-row"><span class="plate-lbl">ARMOR // HP</span><span id="hpn">100</span></div>
     <div id="life"><i id="hpbar"></i></div>
@@ -816,6 +824,7 @@ let me={name:'',team:'red',host:false,round:0,hits:0,uid:Math.random().toString(
 let hp=100,score=0,ammo=30,wave=1,left=180,reloadAt=0,lastShot=0,aiming=false,firing=null;
 let grens={frag:3,smoke:2,emp:2},grenTypes=['frag','smoke','emp'],grenIdx=0;
 let thrownGrens=[],smokeClouds=[],priorFrag={},priorSmoke={},barrelHeat=0;
+let mpSlots=['m416',null],mpActiveSlot=0,mpAmmo={},mpLoot=[],mpKillHits=0;
 let shotsFired=0,shotsHit=0,kills=0,combo=0,bestCombo=1,lastKillAt=0,shake=0,burstLeft=0,burstNext=0;
 const foe=()=>me.team==='red'?'blue':'red';
 
@@ -1384,12 +1393,98 @@ function swapActiveGun(obj,id){
   }
 }
 
+function renderGunSwitcher(){
+  const box=$('mp-wpns');box.textContent='';
+  if(!solo&&screen==='game'){
+    /* Multiplayer PUBG 2-Slot Loadout: Slot 1 = Primary Gun, Slot 2 = Looted Enemy Gun */
+    mpSlots.forEach((gid,idx)=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.className='mp-gun-btn'+(idx===mpActiveSlot&&gid?' active':'')+(!gid?' empty':'');
+      b.textContent=(idx+1)+' · '+(gid?WEAPONS[gid].name:'EMPTY');
+      b.onclick=()=>switchMpSlot(idx);
+      box.appendChild(b);
+    });
+  }else{
+    ['m416','akm','awm','ump45'].forEach(gid=>{
+      const b=document.createElement('button');
+      b.type='button';b.dataset.w=gid;
+      b.className='mp-gun-btn'+(gid===wpnId?' active':'');
+      b.textContent=WEAPONS[gid].name;
+      b.onclick=()=>selectWeapon(gid);
+      box.appendChild(b);
+    });
+  }
+}
+function switchMpSlot(idx){
+  if(solo||screen!=='game')return;
+  const gid=mpSlots[idx];
+  if(!gid){say('SLOT '+(idx+1)+' EMPTY — KILL ENEMY & LOOT CRATE!',1300);return}
+  if(mpAmmo[wpnId])mpAmmo[wpnId].mag=ammo;
+  mpActiveSlot=idx;
+  selectWeapon(gid);
+  if(mpAmmo[gid])ammo=mpAmmo[gid].mag;
+  renderGunSwitcher();hud();
+}
+function spawnMpLoot(dropGun,bullets){
+  const g=new THREE.Group();
+  const c=document.createElement('canvas');c.width=256;c.height=128;
+  const ctx=c.getContext('2d');ctx.fillStyle='#3b2a18';ctx.fillRect(0,0,256,128);
+  ctx.strokeStyle='#f2a900';ctx.lineWidth=10;ctx.strokeRect(8,8,240,112);
+  ctx.fillStyle='#ffd666';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText(WEAPONS[dropGun].name+' + AMMO',128,74);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const crate=new THREE.Mesh(new THREE.BoxGeometry(.95,.65,.75),new THREE.MeshStandardMaterial({map:tex,roughness:.55,metalness:.25}));
+  g.add(crate);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,3.2,8),glowMat(0xffd666,.55));beam.position.y=1.7;g.add(beam);
+  const fwd=new V(0,0,-1).applyQuaternion(eye.quaternion);
+  const dist=rnd(5.5,7.5);
+  g.position.set(fwd.x*dist,-1.1,fwd.z*dist);
+  world.add(g);
+  mpLoot.push({m:g,gun:dropGun,bullets});
+  say('📦 ENEMY DROPPED '+WEAPONS[dropGun].name+' + '+bullets+' BULLETS! WALK NEAR!',2600);
+  logFeed('📦 LOOT CRATE: '+WEAPONS[dropGun].name+' +'+bullets+' AMMO','good');
+}
+function pickupLoot(item){
+  const idx=mpLoot.indexOf(item);if(idx<0)return;
+  world.remove(item.m);mpLoot.splice(idx,1);
+  const g=item.gun,w=WEAPONS[g];
+  if(!mpAmmo[g])mpAmmo[g]={mag:w.mag,res:0};
+  mpAmmo[g].res+=item.bullets;
+  /* Also top up current weapon reserve bullets like PUBG ammo pickup */
+  if(mpAmmo[wpnId]&&wpnId!==g)mpAmmo[wpnId].res+=Math.round(item.bullets*.6);
+  let slotMsg='';
+  if(!mpSlots.includes(g)){
+    if(!mpSlots[1]){mpSlots[1]=g;slotMsg=' (ADDED TO SLOT 2!)'}
+    else{mpSlots[mpActiveSlot]=g;selectWeapon(g);ammo=mpAmmo[g].mag;slotMsg=' (EQUIPPED IN SLOT '+(mpActiveSlot+1)+'!)'}
+  }else{slotMsg=' (+AMMO REFILLED!)'}
+  sfxWave();vib([45,30,60]);
+  say('📦 LOOTED '+w.name+' + '+item.bullets+' BULLETS'+slotMsg,2200);
+  logFeed('📦 PICKED UP '+w.name+' +'+item.bullets+' AMMO','good');
+  $('loot-btn').hidden=true;
+  renderGunSwitcher();hud();
+}
+function stepMpLoot(t){
+  if(solo||!mpLoot.length){$('loot-btn').hidden=true;return}
+  let nearest=null,bestD=99;
+  for(const item of [...mpLoot]){
+    item.m.children[0].rotation.y=t*1.2;
+    const d=Math.hypot(item.m.position.x-playerX,item.m.position.z);
+    if(d<bestD){bestD=d;nearest=item}
+    if(d<=2.2){pickupLoot(item);return}
+  }
+  if(nearest&&bestD<=4.2){
+    const btn=$('loot-btn');btn.hidden=false;
+    btn.textContent='📦 PICK UP '+WEAPONS[nearest.gun].name+' + '+nearest.bullets+' AMMO ('+Math.round(bestD)+'M)';
+    btn.onclick=()=>pickupLoot(nearest);
+  }else{$('loot-btn').hidden=true}
+}
 function selectWeapon(id){
   if(!WEAPONS[id])return;
   wpnId=id;wModeIdx=0;reloadAt=0;burstLeft=0;
   if(screen==='game'){aiming=false;$('aim').classList.remove('active')}
-  const w=curWpn();ammo=w.mag;
-  document.querySelectorAll('.gun-btn,.mp-gun-btn').forEach(b=>b.classList.toggle('active',b.dataset.w===id));
+  const w=curWpn();
+  ammo=(!solo&&screen==='game'&&mpAmmo[id])?mpAmmo[id].mag:w.mag;
+  document.querySelectorAll('.gun-btn').forEach(b=>b.classList.toggle('active',b.dataset.w===id));
   $('armory-tag').textContent='LOADOUT: '+w.name;
   $('hero-wm').textContent=w.name;
   $('hero-sub').textContent=w.cal+' • '+w.scopeLbl;
@@ -1397,7 +1492,7 @@ function selectWeapon(id){
   $('gs-rate').style.width=w.rateBar+'%';
   $('gs-zoom').style.width=w.zoomBar+'%';
   sfxSwitch();
-  if(screen==='game'){say('EQUIPPED '+w.name,900);hud()}
+  if(screen==='game'){renderGunSwitcher();say('EQUIPPED '+w.name,900);hud()}
 
   const myTicket=++loadTicket,spec=GLB_SPEC[id];
   if(baseRifle&&activeGunId!==id){
@@ -1532,8 +1627,14 @@ function spawnAirdrop(){
   logFeed('📡 CACHE SIGNAL '+Math.round(d)+'M // WALK WITHIN 6M TO REVEAL','good');
 }
 function walkForward(m=.75){
-  if(!solo||screen!=='game'||paused||ended)return;
+  if(screen!=='game'||paused||ended)return;
   stepsWalked++;
+  /* In Multiplayer, walking moves you toward dropped PUBG enemy loot crates! */
+  if(!solo){
+    const dir=new V(0,0,-1).applyQuaternion(eye.quaternion);
+    mpLoot.forEach(item=>{item.m.position.x-=dir.x*m;item.m.position.z-=dir.z*m});
+    return;
+  }
   const fwd=new V(Math.sin(anchorYaw),0,Math.cos(anchorYaw));
   if(airdrop){
     airdrop.position.x-=fwd.x*m;airdrop.position.z-=fwd.z*m;
@@ -2317,6 +2418,7 @@ function hud(){
   $('hpn').textContent=hp;$('hpbar').style.width=hp+'%';
   $('hpbar').style.background=hp>55?'#f2f5f8':hp>28?'#f2a900':'#e62e3d';
   $('ammo').textContent=String(ammo).padStart(2,'0');
+  $('ammo-inf').textContent=solo?'/ ∞':'/ '+(mpAmmo[wpnId]?mpAmmo[wpnId].res:0);
   if($('clip').children.length!==w.mag)$('clip').innerHTML='<i></i>'.repeat(w.mag);
   [...$('clip').children].forEach((e,i)=>e.className=i<ammo?'':'used');
   $('wave-lbl').textContent=solo?'WAVE '+String(wave).padStart(2,'0'):me.team.toUpperCase()+' SQUAD';
@@ -2357,15 +2459,22 @@ function popup(title,again,showStats=false,isRecord=false,sub='',winTeam=''){
   $('again').hidden=!again;$('again').textContent=again||'';$('over').hidden=false;
 }
 function clearWorld(){
-  $('dtags').textContent='';$('drop-tag').hidden=true;$('ally-list').textContent='';
+  $('dtags').textContent='';$('drop-tag').hidden=true;$('ally-list').textContent='';$('loot-btn').hidden=true;
   if(airdrop){world.remove(airdrop);airdrop=null}
-  [...drones.map(d=>d.m),...bolts,...debris.map(d=>d.m),...thrownGrens.map(x=>x.m)].forEach(m=>world.remove(m));
-  drones=[];bolts=[];debris=[];parts=[];thrownGrens=[];smokeClouds=[];barrelHeat=0;$('arrows').textContent='';$('feed').textContent='';
+  [...drones.map(d=>d.m),...bolts,...debris.map(d=>d.m),...thrownGrens.map(x=>x.m),...mpLoot.map(x=>x.m)].forEach(m=>world.remove(m));
+  drones=[];bolts=[];debris=[];parts=[];thrownGrens=[];smokeClouds=[];mpLoot=[];barrelHeat=0;$('arrows').textContent='';$('feed').textContent='';
   playerX=0;targetX=0;eye.position.set(0,0,0);
 }
 function begin(n){
-  round=n;me.round=n;me.hits=0;me.fragAt=0;me.empAt=0;me.smokeAt=0;
-  hp=100;score=0;ammo=curWpn().mag;grens={frag:3,smoke:2,emp:2};wave=1;reloadAt=0;paused=false;ended=false;aiming=false;
+  round=n;me.round=n;me.hits=0;me.fragAt=0;me.empAt=0;me.smokeAt=0;mpKillHits=0;
+  hp=100;score=0;grens={frag:3,smoke:2,emp:2};wave=1;reloadAt=0;paused=false;ended=false;aiming=false;
+  /* Multiplayer PUBG Loadout: Start with 1 Primary Gun in Slot 1 + Finite Reserve Ammo; Slot 2 is EMPTY until you loot an enemy! */
+  mpSlots=[wpnId,null];mpActiveSlot=0;
+  mpAmmo={
+    m416:{mag:30,res:60},akm:{mag:30,res:60},
+    awm:{mag:5,res:10},ump45:{mag:25,res:50}
+  };
+  ammo=curWpn().mag;
   shotsFired=0;shotsHit=0;kills=0;combo=0;bestCombo=1;lastKillAt=0;burstLeft=0;stepsWalked=0;hitLedger={red:{},blue:{}};prior={};priorEmp={};priorFrag={};priorSmoke={};
   left=solo?180:0;clearWorld();queue=3;nextSpawn=clock()+1.0;overdriveUntil=0;doublePtsUntil=0;nextGoldAt=clock()+16;
   const fwd0=new V(0,0,-1).applyQuaternion(eye.quaternion);anchorYaw=Math.atan2(fwd0.x,fwd0.z);
@@ -2375,10 +2484,10 @@ function begin(n){
   simGroup.visible=simMode;$('cam').hidden=simMode;
   $('teams').hidden=solo;$('squad-badge').hidden=solo;$('mp-wpns').hidden=false;
   $('game').classList.toggle('mp-mode',!solo);
-  document.querySelectorAll('.mp-gun-btn').forEach(b=>b.classList.toggle('active',b.dataset.w===wpnId));
+  renderGunSwitcher();
   if(!solo){$('squad-badge').textContent='SQUAD: '+me.team.toUpperCase()+' // TARGET: '+foe().toUpperCase();$('squad-badge').style.borderColor=me.team==='red'?'var(--red)':'var(--blue)'}
   show('game');hud();setAmbience(true);
-  say(solo?'DOUBLE-TAP TO SCOPE · SWITCH GUNS ANYTIME!':'5v5 AR DEPLOYED // ONLY JOINED PLAYERS CAN BE HIT',2800);
+  say(solo?'WALK TO DISCOVER HIDDEN CACHES!':'SLOT 1 EQUIPPED // KILL ENEMIES & LOOT THEIR GUN + AMMO!',2800);
   if(!solo){locate();loadDetector();setTimeout(()=>{if(noDetector)say('AI OPTICS OFFLINE // AIM AT '+foe().toUpperCase(),3800)},8000)}
   push();refresh();
 }
@@ -2481,6 +2590,7 @@ let shotT=-9;
 function reload(){
   const w=curWpn();
   if(reloadAt||ammo===w.mag||ended)return;
+  if(!solo&&(!mpAmmo[w.id]||mpAmmo[w.id].res<=0)){say('OUT OF AMMO — LOOT ENEMY CRATE!',1300);return}
   reloadAt=clock()+w.reload;burstLeft=0;say('RELOADING '+w.name+'…',Math.round(w.reload*900));
   sfxReload(w.reload,w.id);vib([30,520,45,240,55]);
 }
@@ -2515,10 +2625,20 @@ function fireOnce(){
     say('FRIENDLY FIRE BLOCKED!',650);
   }else if(enemyAimed()){
     const bonus=w.id==='awm'?2:1;
-    shotsHit++;me.hits+=bonus;score+=100*bonus;showHitmarker(true);
+    shotsHit++;me.hits+=bonus;mpKillHits+=bonus;score+=100*bonus;showHitmarker(true);
     say(w.id==='awm'?'SNIPER HEADSHOT!':'HOSTILE HIT!',550);
-    sfxKill(bonus);floatPopup('+'+(100*bonus)+(w.id==='awm'?' AWM':''),'#00e5ff');push();refresh();
+    sfxKill(bonus);floatPopup('+'+(100*bonus)+(w.id==='awm'?' AWM':''),'#00e5ff');
+    /* PUBG Enemy Downed -> Drops Enemy Gun + Bullets Loot Crate! */
+    if(mpKillHits>=3){
+      mpKillHits=0;
+      const pool=['m416','akm','awm','ump45'].filter(g=>!mpSlots.includes(g));
+      const dropGun=pool.length?pool[Math.floor(Math.random()*pool.length)]:['akm','awm','ump45','m416'][Math.floor(Math.random()*4)];
+      const bullets=dropGun==='awm'?10:dropGun==='ump45'?40:45;
+      spawnMpLoot(dropGun,bullets);
+    }
+    push();refresh();
   }
+  if(!solo&&mpAmmo[w.id])mpAmmo[w.id].mag=ammo;
   hud();if(!ammo&&!over)reload();
 }
 function shoot(){
@@ -2662,7 +2782,10 @@ addEventListener('keydown',e=>{
   else if(e.key==='q'||e.key==='Q')cycleMode();
   else if(e.key==='g'||e.key==='G')throwGrenade();
   else if(e.key==='t'||e.key==='T')cycleGrenade();
-  else if(['1','2','3','4'].includes(e.key))selectWeapon(['m416','akm','awm','ump45'][+e.key-1]);
+  else if(['1','2','3','4'].includes(e.key)){
+    if(!solo){if(e.key==='1'||e.key==='2')switchMpSlot(+e.key-1)}
+    else selectWeapon(['m416','akm','awm','ump45'][+e.key-1]);
+  }
   else if(e.key==='a'||e.key==='A'||e.key==='ArrowLeft')bodyDodge(-1);
   else if(e.key==='d'||e.key==='D'||e.key==='ArrowRight')bodyDodge(1);
   else if(e.key==='w'||e.key==='W'||e.key==='ArrowUp')walkForward(.95);
@@ -2744,7 +2867,15 @@ R.setAnimationLoop(()=>{
       return true;
     });
   }
-  if(run&&reloadAt&&t>reloadAt){reloadAt=0;ammo=w.mag;hud()}
+  if(run&&reloadAt&&t>reloadAt){
+    reloadAt=0;
+    if(!solo&&mpAmmo[w.id]){
+      const take=Math.min(w.mag-ammo,mpAmmo[w.id].res);
+      ammo+=take;mpAmmo[w.id].res-=take;mpAmmo[w.id].mag=ammo;
+    }else ammo=w.mag;
+    hud();
+  }
+  if(run&&!solo)stepMpLoot(t);
   if(run)updateDroneTags();
   if(run&&++tick%5===0){
     let on=false,friend=false;
