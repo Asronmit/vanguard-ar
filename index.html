@@ -2419,7 +2419,7 @@ function hud(){
   $('hpn').textContent=hp;$('hpbar').style.width=hp+'%';
   $('hpbar').style.background=hp>55?'#f2f5f8':hp>28?'#f2a900':'#e62e3d';
   $('ammo').textContent=String(ammo).padStart(2,'0');
-  $('ammo-inf').textContent=solo?'/ ∞':'/ '+(mpAmmo[wpnId]?mpAmmo[wpnId].res:0);
+  $('ammo-inf').textContent='/ ∞';
   if($('clip').children.length!==w.mag)$('clip').innerHTML='<i></i>'.repeat(w.mag);
   [...$('clip').children].forEach((e,i)=>e.className=i<ammo?'':'used');
   $('wave-lbl').textContent=solo?'WAVE '+String(wave).padStart(2,'0'):me.team.toUpperCase()+' SQUAD';
@@ -2591,7 +2591,6 @@ let shotT=-9;
 function reload(){
   const w=curWpn();
   if(reloadAt||ammo===w.mag||ended)return;
-  if(!solo&&(!mpAmmo[w.id]||mpAmmo[w.id].res<=0)){say('OUT OF AMMO — LOOT ENEMY CRATE!',1300);return}
   reloadAt=clock()+w.reload;burstLeft=0;say('RELOADING '+w.name+'…',Math.round(w.reload*900));
   sfxReload(w.reload,w.id);vib([30,520,45,240,55]);
 }
@@ -2877,11 +2876,8 @@ R.setAnimationLoop(()=>{
     });
   }
   if(run&&reloadAt&&t>reloadAt){
-    reloadAt=0;
-    if(!solo&&mpAmmo[w.id]){
-      const take=Math.min(w.mag-ammo,mpAmmo[w.id].res);
-      ammo+=take;mpAmmo[w.id].res-=take;mpAmmo[w.id].mag=ammo;
-    }else ammo=w.mag;
+    reloadAt=0;ammo=w.mag;
+    if(!solo&&mpAmmo[w.id])mpAmmo[w.id].mag=ammo;
     hud();
   }
   if(run&&!solo)stepMpLoot(t);
