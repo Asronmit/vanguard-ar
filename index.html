@@ -222,17 +222,42 @@ h1 b{
   .card{padding:12px;gap:7px}
 }
 
-/* Multiplayer In-Game Quick Weapon Switch Bar */
+/* Clean Minimal HUD: Hide extra buttons — show ONLY Firing Button + Gun Switchable Bar */
+#move-bar,#throwbtn,#grenswitch,#wmode,#aim,#reload{display:none!important}
+/* Gun Changeable Bar (centered cleanly above HP bar — zero overlap on any screen size!) */
 #mp-wpns{
-  left:50%;bottom:calc(env(safe-area-inset-bottom) + 74px);transform:translateX(-50%);z-index:3;
-  display:flex;gap:6px;padding:4px;border-radius:8px;
-  background:rgba(10,14,20,.78);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);
+  left:50%;bottom:calc(env(safe-area-inset-bottom) + 68px);transform:translateX(-50%);z-index:3;
+  display:flex;gap:6px;padding:5px;border-radius:10px;
+  background:rgba(10,14,20,.84);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);
+  box-shadow:0 8px 24px rgba(0,0,0,.55);
 }
 .mp-gun-btn{
-  padding:5px 10px;border-radius:5px;font-family:Teko,sans-serif;font-size:17px;line-height:1;letter-spacing:1.2px;
-  background:rgba(20,26,36,.88);border:1px solid rgba(255,255,255,.15);color:var(--khaki);
+  padding:6px 12px;border-radius:7px;font-family:Teko,sans-serif;font-size:19px;line-height:1;letter-spacing:1.2px;
+  background:rgba(20,26,36,.92);border:1px solid rgba(255,255,255,.16);color:var(--khaki);
+  transition:transform .12s,border-color .15s,background .15s;
 }
-.mp-gun-btn.active{background:rgba(242,169,0,.28);border-color:var(--gold);color:#fff;box-shadow:0 0 10px rgba(242,169,0,.3)}
+.mp-gun-btn.active{
+  background:linear-gradient(180deg,rgba(242,169,0,.36),rgba(160,92,0,.28));
+  border-color:var(--gold);color:#fff;box-shadow:0 0 14px rgba(242,169,0,.4);
+}
+#ally-list{
+  right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 148px);z-index:3;
+  display:flex;flex-direction:column;gap:3px;align-items:flex-end;pointer-events:none;
+}
+.ally-chip{
+  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.8px;
+  background:rgba(10,14,20,.84);padding:2px 8px;border-radius:4px;white-space:nowrap;
+  border-right:3px solid var(--green);color:#d8ffe9;
+}
+.ally-chip.red{border-right-color:var(--red);color:#ffd6da}
+.ally-chip.blue{border-right-color:var(--blue);color:#d4ebff}
+#streak-pop{
+  left:50%;top:20%;transform:translateX(-50%);z-index:4;pointer-events:none;
+  font-family:Teko,sans-serif;font-size:48px;line-height:.9;letter-spacing:4px;
+  color:var(--gold-bright);text-shadow:0 0 26px rgba(242,169,0,.85),0 4px 12px #000;
+  opacity:0;transition:opacity .25s,transform .25s;
+}
+#streak-pop.show{opacity:1;transform:translateX(-50%) scale(1.08)}
 
 /* ---------- AUTHENTIC PUBG / BATTLEGROUNDS IN-GAME HUD ---------- */
 #game{position:fixed;inset:0;z-index:7;touch-action:none;text-shadow:0 1px 3px rgba(0,0,0,.95)}
@@ -470,9 +495,12 @@ h1 b{
 #turn small{display:block;font-size:15px;color:var(--muted);margin:12px 0 24px}
 @media (orientation:portrait){#turn{display:flex}}
 
-#over{inset:0;z-index:9;background:rgba(4,8,16,.88);backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
-.debrief{width:min(92vw,390px);background:var(--panel);border:1px solid var(--border);border-top:3px solid var(--amber);padding:20px;display:grid;gap:12px;clip-path:var(--cut)}
-#overtext{font-family:Orbitron,sans-serif;font-size:22px;letter-spacing:2px}
+#over{inset:0;z-index:9;background:rgba(4,8,16,.88);backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.debrief{width:min(92vw,420px);background:var(--panel);border:1px solid var(--border);border-top:4px solid var(--gold);border-radius:14px;padding:24px;display:grid;gap:12px;box-shadow:0 24px 64px rgba(0,0,0,.8)}
+.debrief.win-blue{border-top-color:#2d8cf0;box-shadow:0 0 55px rgba(45,140,240,.45),0 24px 64px rgba(0,0,0,.85)}
+.debrief.win-red{border-top-color:#e62e3d;box-shadow:0 0 55px rgba(230,46,61,.45),0 24px 64px rgba(0,0,0,.85)}
+#overtext{font-family:Teko,sans-serif;font-size:46px;line-height:.95;letter-spacing:3px;color:#fff}
+#oversub{font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:1.6px;color:var(--gold-bright)}
 .dgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .dstat{background:rgba(4,10,20,.78);border:1px solid rgba(0,229,255,.22);padding:8px}
 .dstat small{display:block;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1.4px}
@@ -655,7 +683,9 @@ h1 b{
   <div id="squad-badge" hidden></div>
 
   <div id="msg" aria-live="polite"></div>
+  <div id="streak-pop"></div>
   <div id="guide"></div>
+  <div id="ally-list"></div>
   <canvas id="radar" width="220" height="220"></canvas>
   <div id="boxes"></div>
   <div id="dtags"></div>
@@ -673,8 +703,8 @@ h1 b{
   <button id="grenswitch" class="tac-btn">TYPE ↻</button>
   <button id="aim" class="tac-btn">2x SCOPE</button>
   <button id="wmode" class="tac-btn">AUTO</button>
-  <!-- Multiplayer In-Game Quick Weapon Switcher (hidden in Solo) -->
-  <div id="mp-wpns" hidden>
+  <!-- Gun Changeable Bar (always accessible in Solo & Multiplayer) -->
+  <div id="mp-wpns">
     <button class="mp-gun-btn active" data-w="m416" type="button">M416</button>
     <button class="mp-gun-btn" data-w="akm" type="button">AK-47</button>
     <button class="mp-gun-btn" data-w="awm" type="button">AWM</button>
@@ -699,8 +729,9 @@ h1 b{
   </div>
 
   <div id="over" hidden>
-    <div class="debrief">
+    <div class="debrief" id="debrief-card">
       <div id="overtext"></div>
+      <div id="oversub"></div>
       <div id="recbadge" class="record-badge" hidden>★ NEW HIGH SCORE ★</div>
       <div id="dgrid" class="dgrid" hidden>
         <div class="dstat"><small>SCORE</small><b id="ds-score">0</b></div>
@@ -1328,7 +1359,6 @@ function swapActiveGun(obj,id){
 
 function selectWeapon(id){
   if(!WEAPONS[id])return;
-  if(screen==='game'&&solo)return; /* Solo locks weapon to Home Armory; Multiplayer allows live mid-match gun switching */
   wpnId=id;wModeIdx=0;reloadAt=0;burstLeft=0;
   if(screen==='game'){aiming=false;$('aim').classList.remove('active')}
   const w=curWpn();ammo=w.mag;
@@ -1518,8 +1548,8 @@ function kill(d){
   world.remove(d.m);drones.splice(drones.indexOf(d),1);
   sfxKill(combo);showHitmarker(true);
   if(d.spec.cls==='gold')grantGoldBonus();
-  if(d.spec.cls==='boss'){hp=100;say('★ TITAN BOSS DESTROYED! +'+pts,2400);logFeed('BOSS ELIMINATED // FULL HP RESTORED','good')}
-  else if(combo>=2){floatPopup(STREAK_NAMES[combo]+' +'+pts,'#ffd666')}
+  if(d.spec.cls==='boss'){hp=100;spawnConfetti();say('★ TITAN BOSS DESTROYED! +'+pts,2400);logFeed('BOSS ELIMINATED // FULL HP RESTORED','good')}
+  else if(combo>=2){showStreak(combo);floatPopup(STREAK_NAMES[combo]+' +'+pts,'#ffd666')}
   else{floatPopup(FUN_QUIPS[Math.floor(Math.random()*FUN_QUIPS.length)]+' +'+pts,'#ff981a')}
   logFeed(d.spec.label+' '+d.name+' ['+curWpn().name+'] +'+pts,'kill');
   banner(d.spec.cls==='boss'?'TITAN BOSS ELIMINATED!':'TARGET ELIMINATED // '+d.name);
@@ -1819,6 +1849,11 @@ function drawfx(){
       g.lineWidth=p.hot?2.2:1.6;
       g.beginPath();g.moveTo(ox,oy);g.lineTo(p.x,p.y);g.stroke();
       g.restore();
+    }else if(p.t==='confetti'){
+      p.x+=p.vx;p.y+=p.vy;p.vy+=.18;p.rot+=p.vr;
+      g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.globalAlpha=Math.min(1,a*1.6);
+      g.fillStyle=p.col;g.fillRect(-5,-3,10,6);
+      g.restore();
     }else if(p.t==='shell'){
       p.x+=p.vx;p.y+=p.vy;p.vy+=.68;p.rot+=p.vr;
       g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.globalAlpha=Math.min(1,a*2.2);
@@ -1910,19 +1945,49 @@ function radar(){
       rg.beginPath();rg.arc(110+Math.sin(a)*r,110-Math.cos(a)*r,dr.spec.cls==='heavy'?9:7,0,7);rg.fill();
     }
     $('guide').textContent=drones.length?drones.length+' HOSTILE'+(drones.length>1?'S':'')+' IN SECTOR':'SCANNING SECTOR…';
+    $('ally-list').textContent='';
     return;
   }
   const head=facing(),list=enemies().map(x=>({name:String(x.p.name).slice(0,12),w:where(x.p)}));
-  const allyList=allies().map(x=>({name:String(x.p.name).slice(0,12),w:where(x.p)})).filter(e=>e.w);
+  const allyAll=allies().map(x=>({name:String(x.p.name).slice(0,12),w:where(x.p)}));
+  const allyList=allyAll.filter(e=>e.w).sort((a,b)=>a.w.dist-b.w.dist);
   const found=list.filter(e=>e.w).sort((a,b)=>a.w.dist-b.w.dist);
-  const allDists=[...found,...allyList].map(e=>e.w.dist*1.2);
+  const allDists=[...found,...allyList].map(e=>e.w.dist*1.25);
   const range=Math.max(25,...allDists);
-  if(head!=null){
-    for(const a0 of allyList){const a=(a0.w.bearing-head)*Math.PI/180,r=Math.max(16,Math.min(94,a0.w.dist/range*94));rg.fillStyle='#2dff88';rg.beginPath();rg.arc(110+Math.sin(a)*r,110-Math.cos(a)*r,8,0,7);rg.fill()}
-    for(const e of found){const a=(e.w.bearing-head)*Math.PI/180,r=Math.max(16,Math.min(94,e.w.dist/range*94));rg.fillStyle='#ff2846';rg.beginPath();rg.arc(110+Math.sin(a)*r,110-Math.cos(a)*r,10,0,7);rg.fill()}
+  const refHead=head??0;
+  const allyCol=me.team==='red'?'#ff4757':'#38a8ff';
+  const foeCol=me.team==='red'?'#38a8ff':'#ff4757';
+  /* Draw ALL same-team squadmates (up to 5 Red or 5 Blue) with live callsign + distance */
+  rg.font='bold 11px "Share Tech Mono",monospace';rg.textAlign='center';
+  for(const a0 of allyList){
+    const a=(a0.w.bearing-refHead)*Math.PI/180,r=Math.max(18,Math.min(92,a0.w.dist/range*92));
+    const px=110+Math.sin(a)*r,py=110-Math.cos(a)*r;
+    rg.fillStyle=allyCol;rg.beginPath();rg.arc(px,py,9,0,7);rg.fill();
+    rg.strokeStyle='#ffffff';rg.lineWidth=2;rg.stroke();
+    rg.fillStyle='#ffffff';rg.fillText(a0.name.slice(0,6)+' '+Math.round(a0.w.dist)+'m',px,py-12);
+  }
+  /* Draw joined enemies as hollow tactical blips */
+  for(const e of found){
+    const a=(e.w.bearing-refHead)*Math.PI/180,r=Math.max(18,Math.min(94,e.w.dist/range*94));
+    const px=110+Math.sin(a)*r,py=110-Math.cos(a)*r;
+    rg.fillStyle=foeCol;rg.beginPath();rg.arc(px,py,7,0,7);rg.fill();
+  }
+  /* Live Squad Location List (shows all teammates in Red/Blue squad with distance & direction) */
+  const al=$('ally-list');al.textContent='';
+  for(const a0 of allyAll.slice(0,4)){
+    const chip=document.createElement('div');chip.className='ally-chip '+me.team;
+    if(a0.w){
+      const d=Math.round(a0.w.dist);
+      let dir='';
+      if(head!=null){const turn=(a0.w.bearing-head+540)%360-180;dir=Math.abs(turn)<28?' ▲':Math.abs(turn)>150?' ▼':turn>0?' ▶':' ◀'}
+      chip.textContent=`★ ${a0.name.toUpperCase()} · ${d}M${dir}`;
+    }else{
+      chip.textContent=`★ ${a0.name.toUpperCase()} · GPS SYNC`;
+    }
+    al.appendChild(chip);
   }
   const e=found[0];let t;
-  if(!list.length)t='NO HOSTILES IN SECTOR';
+  if(!list.length)t='NO HOSTILES IN MATCH';
   else if(!geo)t=geoErr||'ACQUIRING GPS LOCK…';
   else if(!e)t='AWAITING HOSTILE GPS…';
   else{
@@ -1974,51 +2039,51 @@ function shirt(v,b,team){
   cx.drawImage(v,b.originX+b.width*.28,b.originY+b.height*.32,Math.max(1,b.width*.44),Math.max(1,b.height*.34),0,0,24,24);
   return share(team);
 }
-/* HYBRID IFF: 1) Scanned Outfit Match (any clothes, indoor/outdoor) -> 2) GPS+Compass Direction -> 3) Red/Blue Uniform */
+/* STRICT JOINED-PLAYER-ONLY IFF: ONLY detects players who joined this room (never random bystanders!) */
 function detect(t){
   const v=$('cam');if(!detector||!v.videoWidth||t-lastDet<.11)return;lastDet=t;
   let found;try{found=detector.detectForVideo(v,performance.now()).detections}catch(e){detector=null;noDetector=true;return}
   const zm=1+ads*(curWpn().zoom-1);
   const s=Math.max(innerWidth/v.videoWidth,innerHeight/v.videoHeight)*zm,ox=innerWidth/2-v.videoWidth*s/2,oy=innerHeight/2-v.videoHeight*s/2;
   const allPeers=players().filter(x=>!x.isMe),foes=enemies(),head=facing();
-  /* Precompute GPS direction match (if outdoors with compass + GPS) */
+  const hasAnyGpsPeer=head!=null&&geo&&allPeers.some(x=>where(x.p));
+  /* 1. Precompute GPS + Compass direction lock against JOINED players only */
   let gpsMatch=null;
-  if(head!=null&&geo){
-    let bestAng=34;
+  if(hasAnyGpsPeer){
+    let bestAng=30;
     for(const x of allPeers){
       const w=where(x.p);if(!w)continue;
       const diff=Math.abs(((w.bearing-head+540)%360)-180);
-      if(diff<bestAng){bestAng=diff;gpsMatch={isFriend:x.p.team===me.team,name:String(x.p.name).slice(0,12).toUpperCase()}}
+      if(diff<bestAng){bestAng=diff;gpsMatch={peer:x.p,isFriend:x.p.team===me.team,name:String(x.p.name).slice(0,12).toUpperCase(),dist:Math.round(w.dist)}}
     }
   }
   people=found.map(d=>{
     const b=d.boundingBox,x=ox+b.originX*s,y=oy+b.originY*s,w=b.width*s,h=b.height*s;
     let friend=false,enemy=false,label='';
-    /* 1. Smart Outfit Signature Match (works in normal everyday clothes!) */
-    const rgb=torsoRGB(v,b);
-    if(rgb){
-      let bestDist=72,bestPeer=null;
-      for(const x0 of allPeers){
-        const o=x0.p.outfit;if(!o||!Number.isFinite(o.r))continue;
-        const dist=Math.hypot(rgb.r-o.r,rgb.g-o.g,rgb.b-o.b);
-        if(dist<bestDist){bestDist=dist;bestPeer=x0.p}
+    if(allPeers.length>0){
+      /* A. GPS + Compass Direction Lock (strictly verified joined player in this direction) */
+      if(gpsMatch){
+        if(gpsMatch.isFriend){friend=true;label='ALLY · '+gpsMatch.name+' ('+gpsMatch.dist+'M)'}
+        else if(foes.length>0){enemy=true;label='HOSTILE · '+gpsMatch.name+' ('+gpsMatch.dist+'M)'}
       }
-      if(bestPeer){
-        const nm=String(bestPeer.name).slice(0,12).toUpperCase();
-        if(bestPeer.team===me.team){friend=true;label='ALLY · '+nm}
-        else{enemy=true;label='HOSTILE · '+nm}
+      /* B. Strict Scanned-Outfit Match (only matches joined players who scanned their shirt in Lobby!) */
+      if(!friend&&!enemy){
+        const rgb=torsoRGB(v,b);
+        if(rgb){
+          const myDist=me.outfit&&Number.isFinite(me.outfit.r)?Math.hypot(rgb.r-me.outfit.r,rgb.g-me.outfit.g,rgb.b-me.outfit.b):999;
+          let bestDist=48,bestPeer=null;
+          for(const x0 of allPeers){
+            const o=x0.p.outfit;if(!o||!Number.isFinite(o.r))continue;
+            const dist=Math.hypot(rgb.r-o.r,rgb.g-o.g,rgb.b-o.b);
+            if(dist<bestDist&&dist<myDist-8){bestDist=dist;bestPeer=x0.p}
+          }
+          if(bestPeer){
+            const nm=String(bestPeer.name).slice(0,12).toUpperCase();
+            if(bestPeer.team===me.team){friend=true;label='ALLY · '+nm}
+            else if(foes.length>0){enemy=true;label='HOSTILE · '+nm}
+          }
+        }
       }
-    }
-    /* 2. GPS + Compass Direction Lock (outdoors, no outfit scan needed!) */
-    if(!friend&&!enemy&&gpsMatch){
-      if(gpsMatch.isFriend){friend=true;label='ALLY · '+gpsMatch.name+' (GPS)'}
-      else{enemy=true;label='HOSTILE · '+gpsMatch.name+' (GPS)'}
-    }
-    /* 3. Red / Blue Uniform Color Fallback */
-    if(!friend&&!enemy){
-      const myCol=shirt(v,b,me.team),foeCol=shirt(v,b,foe());
-      if(myCol>.14&&myCol>foeCol*1.35){friend=true;label='ALLY · '+me.team.toUpperCase()}
-      else if(foeCol>.14&&foeCol>myCol*1.35){enemy=true;label='HOSTILE · '+foe().toUpperCase()+(foes.length===1?' ('+String(foes[0].p.name).slice(0,12)+')':'')}
     }
     const aim=Math.abs(innerWidth/2-(x+w/2))<w*.58&&innerHeight/2>y&&innerHeight/2<y+h;
     return{x,y,w,h,friend,enemy,aim,label};
@@ -2029,12 +2094,13 @@ function detect(t){
     e.className='box'+(p.friend?' friend':(!p.enemy?' neutral':''));
     Object.assign(e.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
     const l=document.createElement('span');
-    l.textContent=p.label||'UNIDENTIFIED (SCAN OUTFIT IN LOBBY)';
+    l.textContent=p.label||'BYSTANDER · NOT IN MATCH';
     l.style.top=Math.max(0,140-p.y)+'px';e.appendChild(l);box.appendChild(e);
   }
 }
-const enemyAimed=()=>detector?people.some(p=>p.aim&&p.enemy):seen(foe());
-const friendAimed=()=>detector?people.some(p=>p.aim&&p.friend):seen(me.team);
+/* Strictly require verified joined-player match (never blind red/blue wall or random bystander hits!) */
+const enemyAimed=()=>detector?people.some(p=>p.aim&&p.enemy):false;
+const friendAimed=()=>detector?people.some(p=>p.aim&&p.friend):false;
 
 /* ---------- multiplayer (with synced frag/EMP alerts) ---------- */
 function players(){
@@ -2077,7 +2143,7 @@ function refresh(){
     $('pr').classList.toggle('pick',me.team==='red');$('pb').classList.toggle('pick',me.team==='blue');
     const othersOnMyTeam=all.filter(x=>!x.isMe&&x.p.team===me.team).length;
     if(othersOnMyTeam>=5){const alt=foe();if(all.filter(x=>!x.isMe&&x.p.team===alt).length<5){me.team=alt;push();return}}
-    $('iff-brief').innerHTML='<b>HYBRID IFF (NO TEAM SHIRT NEEDED!):</b> Tap <b>Scan My Outfit</b> above while pointing at your shirt. The game identifies allies & hostiles by <b>Scanned Outfit + GPS Compass + Red/Blue fallback</b>.';
+    $('iff-brief').innerHTML='<b>JOINED-PLAYER ONLY IFF:</b> Only players who joined this room can be hit (bystanders are ignored!). Tap <b>Scan My Outfit</b> above for indoor play, and allow <b>GPS</b> so your squad sees all teammates\' live locations!';
     const count=t=>all.filter(x=>x.p.team===t).length,ok=count('red')>=1&&count('blue')>=1&&count('red')<=5&&count('blue')<=5;
     $('begin').hidden=!me.host;$('begin').disabled=!ok;
     $('wait').textContent=me.host?(ok?'SQUADS READY // DEPLOY MATCH':'EACH SQUAD NEEDS 1–5 OPERATORS'):(all.some(x=>x.p.host===true)?'AWAITING HOST DEPLOYMENT…':'SEARCHING FOR HOST ROOM…');
@@ -2116,7 +2182,10 @@ function refresh(){
     $('nr').textContent='RED '+r;$('nb').textContent='BLUE '+b;$('hr').style.width=r+'%';$('hb').style.width=b+'%';
     if(!r||!b){
       ended=true;stop();const w=r?'red':'blue';sfxEnd(w===me.team);
-      popup(w===me.team?'WINNER WINNER // VICTORY':'SQUAD DEFEATED',me.host?'Rematch':null,true,false);
+      const winTitle=w==='blue'?'🏆 BLUE TEAM WINS!':'🏆 RED TEAM WINS!';
+      const winSub=w===me.team?'VICTORY // YOUR SQUAD DOMINATED THE ARENA!':(w.toUpperCase()+' SQUAD WON THE MATCH');
+      spawnConfetti(w);
+      popup(winTitle,me.host?'Rematch':null,true,false,winSub,w);
     }
   }
 }
@@ -2138,8 +2207,26 @@ function hud(){
   $('throwbtn').textContent=gt.toUpperCase()+' ['+grens[gt]+']';
   $('time').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.floor(left%60)).padStart(2,'0');
 }
-function popup(title,again,showStats=false,isRecord=false){
+let streakT;
+function showStreak(c){
+  const labels={2:'🔥 DOUBLE KILL!',3:'⚡ TRIPLE KILL!',4:'💀 RAMPAGE!',5:'👑 UNSTOPPABLE!',6:'🌟 GODLIKE!'};
+  const txt=labels[Math.min(6,c)];if(!txt)return;
+  const el=$('streak-pop');el.textContent=txt;el.classList.add('show');
+  clearTimeout(streakT);streakT=setTimeout(()=>el.classList.remove('show'),1400);
+}
+function spawnConfetti(team){
+  const cols=team==='blue'?['#2d8cf0','#6ec1ff','#ffffff','#f2a900']:team==='red'?['#e62e3d','#ff6b7d','#ffffff','#f2a900']:['#f2a900','#38d97c','#00e5ff','#ff5c6c','#ffffff'];
+  for(let i=0;i<90;i++){
+    parts.push({t:'confetti',x:innerWidth*.5+rnd(-180,180),y:innerHeight*.35+rnd(-80,80),vx:rnd(-9,9),vy:rnd(-11,-2),rot:rnd(0,6),vr:rnd(-.25,.25),col:cols[i%cols.length],age:0,life:rnd(65,120)});
+  }
+}
+function popup(title,again,showStats=false,isRecord=false,sub='',winTeam=''){
   stop();$('overtext').textContent=title;
+  $('oversub').textContent=sub||'';$('oversub').hidden=!sub;
+  const card=$('debrief-card');
+  card.classList.remove('win-blue','win-red');
+  if(winTeam==='blue')card.classList.add('win-blue');
+  else if(winTeam==='red')card.classList.add('win-red');
   $('recbadge').hidden=!isRecord;$('dgrid').hidden=!showStats;
   if(showStats){
     $('ds-score').textContent=score;$('ds-kills').textContent=solo?kills:me.hits;
@@ -2149,7 +2236,7 @@ function popup(title,again,showStats=false,isRecord=false){
   $('again').hidden=!again;$('again').textContent=again||'';$('over').hidden=false;
 }
 function clearWorld(){
-  $('dtags').textContent='';$('drop-tag').hidden=true;
+  $('dtags').textContent='';$('drop-tag').hidden=true;$('ally-list').textContent='';
   if(airdrop){world.remove(airdrop);airdrop=null}
   [...drones.map(d=>d.m),...bolts,...debris.map(d=>d.m),...thrownGrens.map(x=>x.m)].forEach(m=>world.remove(m));
   drones=[];bolts=[];debris=[];parts=[];thrownGrens=[];smokeClouds=[];barrelHeat=0;$('arrows').textContent='';$('feed').textContent='';
@@ -2165,11 +2252,11 @@ function begin(n){
   banner('');$('combo').hidden=true;$('buffbar').textContent='';$('over').hidden=true;
   $('scope-sniper').hidden=true;$('scope-holo').hidden=true;$('aim').classList.remove('active');
   simGroup.visible=simMode;$('cam').hidden=simMode;
-  $('teams').hidden=solo;$('squad-badge').hidden=solo;$('move-bar').hidden=!solo;$('mp-wpns').hidden=solo;
+  $('teams').hidden=solo;$('squad-badge').hidden=solo;$('mp-wpns').hidden=false;
   document.querySelectorAll('.mp-gun-btn').forEach(b=>b.classList.toggle('active',b.dataset.w===wpnId));
   if(!solo){$('squad-badge').textContent='SQUAD: '+me.team.toUpperCase()+' // TARGET: '+foe().toUpperCase();$('squad-badge').style.borderColor=me.team==='red'?'var(--red)':'var(--blue)'}
   show('game');hud();setAmbience(true);
-  say(solo?'WALK TO AIRDROPS · DODGE MISSILES!':'5v5 AR DEPLOYED // USE SCOPES & GRENADES',2800);
+  say(solo?'DOUBLE-TAP TO SCOPE · SWITCH GUNS ANYTIME!':'5v5 AR DEPLOYED // ONLY JOINED PLAYERS CAN BE HIT',2800);
   if(!solo){locate();loadDetector();setTimeout(()=>{if(noDetector)say('AI OPTICS OFFLINE // AIM AT '+foe().toUpperCase(),3800)},8000)}
   push();refresh();
 }
@@ -2437,6 +2524,13 @@ $('dodge-l').onpointerdown=e=>{e.preventDefault();bodyDodge(-1)};
 $('dodge-r').onpointerdown=e=>{e.preventDefault();bodyDodge(1)};
 $('walk-btn').onpointerdown=e=>{e.preventDefault();walkForward(.95)};
 
+/* Double-tap anywhere on screen (outside buttons) to toggle Red Dot / 3x Sniper Scope cleanly */
+let lastTap=0;
+$('game').addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')||paused||ended)return;
+  const now=performance.now();
+  if(now-lastTap<290){toggleAim();lastTap=0}else lastTap=now;
+});
 /* Keyboard shortcuts for desktop play/testing */
 addEventListener('keydown',e=>{
   if(screen!=='game'||ended)return;
@@ -2446,7 +2540,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='q'||e.key==='Q')cycleMode();
   else if(e.key==='g'||e.key==='G')throwGrenade();
   else if(e.key==='t'||e.key==='T')cycleGrenade();
-  else if(!solo&&['1','2','3','4'].includes(e.key))selectWeapon(['m416','akm','awm','ump45'][+e.key-1]);
+  else if(['1','2','3','4'].includes(e.key))selectWeapon(['m416','akm','awm','ump45'][+e.key-1]);
   else if(e.key==='a'||e.key==='A'||e.key==='ArrowLeft')bodyDodge(-1);
   else if(e.key==='d'||e.key==='D'||e.key==='ArrowRight')bodyDodge(1);
   else if(e.key==='w'||e.key==='W'||e.key==='ArrowUp')walkForward(.95);
