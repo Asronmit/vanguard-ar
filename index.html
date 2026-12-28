@@ -252,8 +252,8 @@ h1 b{
 #game #fire,#game #aim,#game #reload,#game #wmode,#game .top-btn{
   opacity:.64;transition:opacity .16s,transform .1s,border-color .15s,background .15s;
 }
-#game.mp-mode #fire,#game.mp-mode #aim,#game.mp-mode #reload,#game.mp-mode #wmode,#game.mp-mode #mp-wpns,#game.mp-mode .top-btn,#game.mp-mode #hp-plate{
-  opacity:.54;
+#game.mp-mode #fire,#game.mp-mode #aim,#game.mp-mode #reload,#game.mp-mode #wmode,#game.mp-mode #mp-wpns,#game.mp-mode .top-btn,#game.mp-mode #hp-plate,#game.mp-mode #teams{
+  opacity:.58;
 }
 #game #fire:hover,#game #fire:active,#game #aim:hover,#game #aim:active,#game #reload:hover,#game #reload:active,#game #wmode:hover,#game #wmode:active,#game .top-btn:hover,#game .top-btn:active{
   opacity:.98;
@@ -325,13 +325,13 @@ h1 b{
   background:rgba(10,12,16,.72);padding:2px 9px;border:1px solid rgba(255,60,76,.35);
 }
 
-/* PUBG Top Compass Bar */
+/* PUBG Top Compass Bar (slim & compact so it never collides with top-right HP/Radar) */
 #compass{
-  left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);
-  width:min(54vw,340px);height:24px;overflow:hidden;pointer-events:none;
-  background:linear-gradient(90deg,transparent,rgba(0,0,0,.62) 18%,rgba(0,0,0,.62) 82%,transparent);
-  border-bottom:1px solid rgba(255,255,255,.22);font-family:'Share Tech Mono',monospace;font-size:12px;
-  display:flex;align-items:center;justify-content:center;letter-spacing:2px;color:#fff;z-index:2;
+  left:50%;top:calc(env(safe-area-inset-top) + 4px);transform:translateX(-50%);
+  width:min(36vw,200px);height:20px;overflow:hidden;pointer-events:none;opacity:.72;
+  background:linear-gradient(90deg,transparent,rgba(0,0,0,.55) 18%,rgba(0,0,0,.55) 82%,transparent);
+  border-bottom:1px solid rgba(255,255,255,.18);font-family:'Share Tech Mono',monospace;font-size:11px;
+  display:flex;align-items:center;justify-content:center;letter-spacing:1.5px;color:#fff;z-index:2;
 }
 #compass::after{content:"▼";position:absolute;top:-3px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--gold)}
 
@@ -356,9 +356,9 @@ h1 b{
 @keyframes feedIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 
 #top-hud{
-  left:50%;top:calc(env(safe-area-inset-top) + 34px);transform:translateX(-50%);z-index:3;
-  display:flex;align-items:center;gap:12px;padding:3px 16px;
-  background:rgba(10,13,18,.76);border:1px solid rgba(255,255,255,.16);border-top:2px solid var(--gold);pointer-events:none;
+  left:50%;top:calc(env(safe-area-inset-top) + 27px);transform:translateX(-50%);z-index:3;
+  display:flex;align-items:center;gap:10px;padding:2px 13px;border-radius:6px;opacity:.78;
+  background:rgba(10,13,18,.72);border:1px solid rgba(255,255,255,.14);border-top:2px solid var(--gold);pointer-events:none;
 }
 #top-hud .sep{width:1px;height:14px;background:rgba(255,255,255,.22)}
 #wave-lbl{font-family:Teko,sans-serif;font-size:19px;line-height:1;color:#fff;letter-spacing:1.2px}
@@ -385,16 +385,15 @@ h1 b{
 .dtag.gold .dhp i{background:#ffd700}
 .dtag.boss .dhp i{background:#ff1e42}
 .dtag.boss small{color:#ff6b7d;font-weight:900}
+/* Multiplayer RED / BLUE Squad Health neatly on TOP-RIGHT under Armor/HP (zero center screen clutter!) */
 #teams{
-  left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 70px);z-index:3;
-  width:min(62vw,340px);display:flex;gap:14px;font-family:'Share Tech Mono',monospace;font-size:11px;
+  right:calc(env(safe-area-inset-right) + 132px);top:calc(env(safe-area-inset-top) + 54px);left:auto;transform:none;z-index:3;
+  width:126px;display:flex;flex-direction:column;gap:4px;padding:5px 8px;border-radius:6px;
+  background:rgba(12,16,22,.68);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);
+  font-family:'Share Tech Mono',monospace;font-size:10px;pointer-events:none;opacity:.64;
 }
-#teams>div{flex:1}.bar{height:7px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.3);overflow:hidden}.bar i{display:block;height:100%;transition:width .25s}
-#squad-badge{
-  left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);z-index:3;
-  font-family:'Share Tech Mono',monospace;font-size:11px;padding:2px 10px;background:rgba(10,13,18,.84);
-  border:1px solid rgba(255,255,255,.25);pointer-events:none;white-space:nowrap;
-}
+#teams>div{width:100%}.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.16);margin-top:2px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;transition:width .25s}
+#squad-badge{display:none!important}
 
 /* PUBG Top-Right Minimap Radar */
 #radar{
@@ -776,12 +775,12 @@ const rnd=(a,b)=>a+Math.random()*(b-a),clock=()=>performance.now()/1000;
 /* ---------- weapon arsenal (PUBG × Battlefield specs) ---------- */
 const WEAPONS={
   m416:{
-    id:'m416',name:'M416',cal:'5.56mm AR',mag:30,rate:.11,dmg:1.05,reload:1.3,
+    id:'m416',name:'M416',cal:'5.56mm AR',mag:30,rate:.095,dmg:1.05,reload:1.3,
     zoom:2.0,fov:33,scope:'holo',scopeLbl:'RED DOT',modes:['AUTO','BURST'],
     recoil:.34,climb:.022,sway:.008,color:'#ff981a',vib:[42],dmgBar:58,rateBar:84,zoomBar:66
   },
   akm:{
-    id:'akm',name:'AK-47',cal:'7.62mm AR',mag:30,rate:.155,dmg:1.65,reload:1.55,
+    id:'akm',name:'AK-47',cal:'7.62mm AR',mag:30,rate:.125,dmg:1.65,reload:1.55,
     zoom:2.0,fov:34,scope:'holo',scopeLbl:'RED DOT',modes:['AUTO','SINGLE'],
     recoil:.54,climb:.044,sway:.022,color:'#ff6a00',vib:[80],dmgBar:80,rateBar:66,zoomBar:66
   },
@@ -884,11 +883,11 @@ const shotVoices=[];
 function playSample(key,vol=1,rate=1,rev=0,isShot=false){
   if(!ac||muted||!sfxBuf[key])return false;
   const t=ac.currentTime;
-  /* Cap simultaneous gunfire voices to 4 with smooth 20ms fade-out (zero audio glitching/crackling!) */
+  /* Smooth 6-voice polyphony cap with 15ms crossfade for continuous, realistic full-auto spray */
   if(isShot){
-    while(shotVoices.length>=4){
+    while(shotVoices.length>=6){
       const old=shotVoices.shift();
-      try{old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(Math.max(.001,old.g.gain.value),t);old.g.gain.exponentialRampToValueAtTime(.0001,t+.02);old.s.stop(t+.025)}catch(e){}
+      try{old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(Math.max(.001,old.g.gain.value),t);old.g.gain.exponentialRampToValueAtTime(.0001,t+.015);old.s.stop(t+.02)}catch(e){}
     }
   }
   const src=ac.createBufferSource();
@@ -1005,10 +1004,10 @@ function playTone({f1=160,f2=40,dur=.15,type='sine',vol=.4,when=0,rev=0,sat=fals
 }
 function gunshot(vol=1,id=wpnId){
   if(!initAudio()||muted)return;
-  const j=rnd(.97,1.03);
-  /* 1. Primary: Clean, glitch-free studio-recorded weapon audio (voice-capped, zero convolver overload) */
+  const j=rnd(.985,1.015);
+  /* 1. Primary: Clean, continuous full-auto studio-recorded weapon audio */
   const sKey=id+'_fire';
-  if(playSample(sKey,(id==='awm'?1.08:id==='akm'?.98:.92)*vol,j,0,true))return;
+  if(playSample(sKey,(id==='awm'?1.08:id==='akm'?.96:.90)*vol,j,0,true))return;
   /* 2. Fallback: procedural ballistic synth if sample is still loading */
   if(id==='awm'){
     playCrack(1.5*vol,.72*j,1.45);
@@ -2312,11 +2311,13 @@ function detect(t){
   });
   const box=$('boxes');box.textContent='';
   for(const p of people){
+    /* Keep screen crystal clear: NEVER draw giant boxes over random bystanders — ONLY real joined players! */
+    if(!p.enemy&&!p.friend)continue;
     const e=document.createElement('div');
-    e.className='box'+(p.friend?' friend':(!p.enemy?' neutral':''));
+    e.className='box'+(p.friend?' friend':'');
     Object.assign(e.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
     const l=document.createElement('span');
-    l.textContent=p.label||'BYSTANDER · NOT IN MATCH';
+    l.textContent=p.label;
     l.style.top=Math.max(0,140-p.y)+'px';e.appendChild(l);box.appendChild(e);
   }
 }
@@ -2645,11 +2646,12 @@ function shoot(){
   const t=clock(),w=curWpn(),fm=curFireMode(),over=solo&&t<overdriveUntil;
   if(screen!=='game'||matchMedia('(orientation:portrait)').matches||paused||ended||reloadAt)return;
   if(fm==='BURST'&&!over){
-    if(burstLeft>0||t-lastShot<.34)return;
+    if(burstLeft>0||t-lastShot<.32)return;
     burstLeft=2;burstNext=t+.065;fireOnce();return;
   }
-  const rate=over?Math.max(.07,w.rate*.5):w.rate;
-  if(t-lastShot<(solo?rate:Math.max(w.rate,.24)))return;
+  const rate=over?Math.max(.065,w.rate*.5):w.rate;
+  /* True smooth full-auto fire rate in BOTH Solo and Multiplayer! */
+  if(t-lastShot<rate)return;
   fireOnce();
 }
 function detonateGren(gr){
@@ -2752,10 +2754,16 @@ function cycleMode(){
 function toggleAim(){
   aiming=!aiming;$('aim').classList.toggle('active',aiming);sfxADS(aiming);hud();
 }
-function stop(){clearInterval(firing);firing=null}
-let firePointer=null;
-$('fire').addEventListener('pointerdown',e=>{e.preventDefault();stop();firePointer=e.pointerId;shoot();if(curFireMode()==='AUTO'||curFireMode()==='BURST')firing=setInterval(shoot,55)});
-['pointerup','pointercancel'].forEach(n=>addEventListener(n,e=>{if(e.pointerId===firePointer)stop()}));
+let fireHeld=false,firePointer=null;
+function stop(){fireHeld=false;firePointer=null;clearInterval(firing);firing=null}
+const fireBtn=$('fire');
+fireBtn.addEventListener('pointerdown',e=>{
+  e.preventDefault();fireHeld=true;firePointer=e.pointerId;
+  try{fireBtn.setPointerCapture(e.pointerId)}catch(err){}
+  shoot();
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>fireBtn.addEventListener(n,e=>{if(e.pointerId===firePointer)stop()}));
+addEventListener('pointerup',e=>{if(e.pointerId===firePointer)stop()});
 addEventListener('blur',()=>stop());
 $('reload').onpointerdown=reload;
 $('aim').onpointerdown=toggleAim;
@@ -2836,6 +2844,7 @@ R.setAnimationLoop(()=>{
 
   const playing=screen==='game',run=playing&&!paused&&!ended&&!matchMedia('(orientation:portrait)').matches;
   if(playing&&!solo&&!ended)left+=dt;
+  if(run&&fireHeld&&(curFireMode()==='AUTO'||curFireMode()==='BURST'))shoot();
   if(run&&burstLeft>0&&t>=burstNext){burstLeft--;burstNext=t+.065;fireOnce()}
   if(run&&solo)solostep(t,dt);
 
