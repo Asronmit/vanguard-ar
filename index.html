@@ -819,7 +819,7 @@ renderCareer();
 
 /* ---------- state ---------- */
 let screen='home',solo=false,simMode=false,muted=false,net=null,unsub=null,round=0,paused=false,ended=false;
-let me={name:'',team:'red',host:false,round:0,hits:0,uid:Math.random().toString(36).slice(2,9),fragAt:0,empAt:0,smokeAt:0,outfit:null};
+let me={name:'',team:'red',host:false,round:0,hits:0,uid:Math.random().toString(36).slice(2,9),fragAt:0,empAt:0,smokeAt:0,outfit:null,dmg:{},alive:true};
 let hp=100,score=0,ammo=30,wave=1,left=180,reloadAt=0,lastShot=0,aiming=false,firing=null;
 let grens={frag:3,smoke:2,emp:2},grenTypes=['frag','smoke','emp'],grenIdx=0;
 let thrownGrens=[],smokeClouds=[],priorFrag={},priorSmoke={},barrelHeat=0;
@@ -2262,26 +2262,28 @@ function detect(t){
   let found;try{found=detector.detectForVideo(v,performance.now()).detections}catch(e){detector=null;noDetector=true;return}
   const zm=1+ads*(curWpn().zoom-1);
   const s=Math.max(innerWidth/v.videoWidth,innerHeight/v.videoHeight)*zm,ox=innerWidth/2-v.videoWidth*s/2,oy=innerHeight/2-v.videoHeight*s/2;
-  const allPeers=players().filter(x=>!x.isMe),foes=enemies(),head=facing();
-  const hasAnyGpsPeer=head!=null&&geo&&allPeers.some(x=>where(x.p));
-  /* 1. Precompute GPS + Compass direction lock against JOINED players only */
+  const allPeers=players().filter(x=>!x.isMe),foes=enemies().filter(x=>isAlive(x.p)),head=facing();
+  const livePeers=allPeers.filter(x=>x.p.team===me.team||isAlive(x.p));
+  const hasAnyGpsPeer=head!=null&&geo&&livePeers.some(x=>where(x.p));
+  /* 1. Precompute GPS + Compass direction lock against ALIVE JOINED players only */
   let gpsMatch=null;
   if(hasAnyGpsPeer){
     let bestAng=30;
-    for(const x of allPeers){
+    for(const x of livePeers){
       const w=where(x.p);if(!w)continue;
       const diff=Math.abs(((w.bearing-head+540)%360)-180);
-      if(diff<bestAng){bestAng=diff;gpsMatch={peer:x.p,isFriend:x.p.team===me.team,name:String(x.p.name).slice(0,12).toUpperCase(),dist:Math.round(w.dist)}}
+      if(diff<bestAng){bestAng=diff;gpsMatch={peer:x.p,uid:x.p.uid||String(x.p.name),isFriend:x.p.team===me.team,name:String(x.p.name).slice(0,12).toUpperCase(),dist:Math.round(w.dist)}}
     }
   }
   people=found.map(d=>{
     const b=d.boundingBox,x=ox+b.originX*s,y=oy+b.originY*s,w=b.width*s,h=b.height*s;
-    let friend=false,enemy=false,label='';
-    if(allPeers.length>0){
+    let friend=false,enemy=false,label='',uid='',name='';
+    if(livePeers.length>0){
       /* A. GPS + Compass Direction Lock (strictly verified joined player in this direction) */
       if(gpsMatch){
-        if(gpsMatch.isFriend){friend=true;label='ALLY · '+gpsMatch.name+' ('+gpsMatch.dist+'M)'}
-        else if(foes.length>0){enemy=true;label='HOSTILE · '+gpsMatch.name+' ('+gpsMatch.dist+'M)'}
+        uid=gpsMatch.uid;name=gpsMatch.name;
+        if(gpsMatch.isFriend){friend=true;label='ALLY · '+name+' ('+gpsMatch.dist+'M)'}
+        else if(foes.length>0){enemy=true;label='HOSTILE · '+name+' ('+playerHp(uid)+' HP)'}
       }
       /* B. Strict 2-Zone Scanned-Outfit Match (ONLY matches joined players who scanned in Lobby!) */
       if(!friend&&!enemy){
@@ -2293,21 +2295,21 @@ function detect(t){
           };
           const myDist=me.outfit&&Number.isFinite(me.outfit.r)?zDist(me.outfit):999;
           let bestDist=46,bestPeer=null;
-          for(const x0 of allPeers){
+          for(const x0 of livePeers){
             const o=x0.p.outfit;if(!o||!Number.isFinite(o.r))continue;
             const dist=zDist(o);
             if(dist<bestDist&&dist<myDist-8){bestDist=dist;bestPeer=x0.p}
           }
           if(bestPeer){
-            const nm=String(bestPeer.name).slice(0,12).toUpperCase();
-            if(bestPeer.team===me.team){friend=true;label='ALLY · '+nm}
-            else if(foes.length>0){enemy=true;label='HOSTILE · '+nm}
+            uid=bestPeer.uid||String(bestPeer.name);name=String(bestPeer.name).slice(0,12).toUpperCase();
+            if(bestPeer.team===me.team){friend=true;label='ALLY · '+name}
+            else if(foes.length>0){enemy=true;label='HOSTILE · '+name+' ('+playerHp(uid)+' HP)'}
           }
         }
       }
     }
     const aim=Math.abs(innerWidth/2-(x+w/2))<w*.58&&innerHeight/2>y&&innerHeight/2<y+h;
-    return{x,y,w,h,friend,enemy,aim,label};
+    return{x,y,w,h,friend,enemy,aim,label,uid,name};
   });
   const box=$('boxes');box.textContent='';
   for(const p of people){
@@ -2322,28 +2324,30 @@ function detect(t){
   }
 }
 /* Strictly require verified joined-player match (never blind red/blue wall or random bystander hits!) */
-const enemyAimed=()=>detector?people.some(p=>p.aim&&p.enemy):false;
+const aimedEnemy=()=>detector?people.find(p=>p.aim&&p.enemy)||null:null;
+const enemyAimed=()=>!!aimedEnemy();
 const friendAimed=()=>detector?people.some(p=>p.aim&&p.friend):false;
 
-/* ---------- multiplayer (with synced frag/EMP alerts) ---------- */
+/* ---------- PUBG-Style Per-Player HP & Last-Squad-Standing Multiplayer ---------- */
 function players(){
   if(!net)return[{p:me,isMe:true}];
   return net.peers().filter(q=>q.kind==='viewer'&&q.presence&&q.presence.name!==undefined).map(q=>({p:q.sameTab?me:q.presence,isMe:q.sameTab}));
 }
 const num=v=>{v=Number(v);return Number.isFinite(v)&&v>0?Math.floor(v):0};
-let hitLedger={red:{},blue:{}},prior={},priorEmp={};
-function recordHits(all){
+let dmgLedger={},prior={},priorEmp={},priorDead={};
+function recordDmg(all){
   for(const {p} of all){
-    if(num(p.round)!==round)continue;
-    const targetTeam=p.team==='red'?'blue':'red';
-    const key=p.uid||String(p.name);
-    const h=Math.min(num(p.hits),100);
-    hitLedger[targetTeam][key]=Math.max(hitLedger[targetTeam][key]||0,h);
+    if(num(p.round)!==round||!p.dmg||typeof p.dmg!=='object')continue;
+    const atk=p.uid||String(p.name);
+    for(const [tgt,val] of Object.entries(p.dmg)){
+      if(!dmgLedger[tgt])dmgLedger[tgt]={};
+      dmgLedger[tgt][atk]=Math.max(dmgLedger[tgt][atk]||0,Math.min(num(val),200));
+    }
   }
 }
-const hitsOn=team=>Object.values(hitLedger[team]||{}).reduce((a,b)=>a+b,0);
-const health=team=>Math.max(0,100-hitsOn(team)*5);
-function push(){net&&net.presence({...me}).catch(()=>{})}
+const playerHp=uid=>Math.max(0,100-Object.values(dmgLedger[uid]||{}).reduce((a,b)=>a+b,0));
+const isAlive=p=>playerHp(p.uid||String(p.name))>0&&p.alive!==false;
+function push(){net&&net.presence({...me,dmg:{...(me.dmg||{})}}).catch(()=>{})}
 function refresh(){
   if(!net)return;
   const all=players(),hostRound=Math.max(0,...all.filter(x=>x.p.host===true).map(x=>num(x.p.round)));
@@ -2372,17 +2376,22 @@ function refresh(){
     $('wait').textContent=me.host?(ok?'SQUADS READY // DEPLOY MATCH':'EACH SQUAD NEEDS 1–5 OPERATORS'):(all.some(x=>x.p.host===true)?'AWAITING HOST DEPLOYMENT…':'SEARCHING FOR HOST ROOM…');
   }
   if(screen==='game'&&!ended){
-    recordHits(all);
+    recordDmg(all);
     for(const x of all){
       if(x.isMe||num(x.p.round)!==round)continue;
       const k=x.p.uid||String(x.p.name),nm=String(x.p.name).slice(0,12).toUpperCase();
+      /* Announce individual player eliminations in live PUBG kill feed */
+      if(!isAlive(x.p)&&!priorDead[k]){
+        priorDead[k]=true;
+        logFeed('💀 '+nm+' ('+x.p.team.toUpperCase()+') ELIMINATED',x.p.team===me.team?'warn':'kill');
+      }
       if(x.p.team!==me.team){
-        const h=num(x.p.hits);
-        if(h>(prior[k]||0)){
+        const dealtToMe=num(x.p.dmg&&x.p.dmg[me.uid]);
+        if(dealtToMe>(prior[k]||0)){
           damage(0);gunshot(.45,'akm');vib([180,70,180]);
-          logFeed(nm+' HIT YOUR SQUAD','warn');banner(nm+' ATTACKING');setTimeout(()=>banner(''),1500);
+          logFeed(nm+' HIT YOU!','warn');banner(nm+' SHOOTING YOU!');setTimeout(()=>banner(''),1400);
         }
-        prior[k]=h;
+        prior[k]=dealtToMe;
         if(num(x.p.empAt)>(priorEmp[k]||0)){
           priorEmp[k]=num(x.p.empAt);sfxEMP();vib([200,60,150]);
           $('empfx').style.opacity=1;setTimeout(()=>$('empfx').style.opacity=0,500);
@@ -2400,13 +2409,27 @@ function refresh(){
         }
       }
     }
-    hp=health(me.team);hud();
-    const r=health('red'),b=health('blue');
-    $('nr').textContent='RED '+r;$('nb').textContent='BLUE '+b;$('hr').style.width=r+'%';$('hb').style.width=b+'%';
-    if(!r||!b){
-      ended=true;stop();const w=r?'red':'blue';sfxEnd(w===me.team);
+    /* Individual PUBG Player HP (your own 100 HP — NOT shared team HP!) */
+    hp=playerHp(me.uid);
+    if(hp<=0&&me.alive){
+      me.alive=false;stop();sfxEnd(false);
+      banner('💀 YOU WERE ELIMINATED · SPECTATING SQUAD');
+      logFeed('💀 ELIMINATED — WAITING FOR SURVIVING TEAMMATES','warn');
+      push();
+    }
+    hud();
+    /* PUBG Squad Alive Counter (only last surviving squad wins!) */
+    const inMatch=all.filter(x=>num(x.p.round)===round);
+    const redAll=inMatch.filter(x=>x.p.team==='red'),blueAll=inMatch.filter(x=>x.p.team==='blue');
+    const redAlive=redAll.filter(x=>isAlive(x.p)).length,blueAlive=blueAll.filter(x=>isAlive(x.p)).length;
+    $('nr').textContent='RED ALIVE '+redAlive+'/'+Math.max(1,redAll.length);
+    $('nb').textContent='BLUE ALIVE '+blueAlive+'/'+Math.max(1,blueAll.length);
+    $('hr').style.width=(redAll.length?Math.round(redAlive/redAll.length*100):0)+'%';
+    $('hb').style.width=(blueAll.length?Math.round(blueAlive/blueAll.length*100):0)+'%';
+    if(redAll.length>0&&blueAll.length>0&&(redAlive===0||blueAlive===0)){
+      ended=true;stop();const w=redAlive>0?'red':'blue';sfxEnd(w===me.team);
       const winTitle=w==='blue'?'🏆 BLUE TEAM WINS!':'🏆 RED TEAM WINS!';
-      const winSub=w===me.team?'VICTORY // YOUR SQUAD DOMINATED THE ARENA!':(w.toUpperCase()+' SQUAD WON THE MATCH');
+      const winSub=w===me.team?'WINNER WINNER // LAST SQUAD STANDING!':(w.toUpperCase()+' SQUAD WAS THE LAST TEAM ALIVE');
       spawnConfetti(w);
       popup(winTitle,me.host?'Rematch':null,true,false,winSub,w);
     }
@@ -2467,16 +2490,16 @@ function clearWorld(){
   playerX=0;targetX=0;eye.position.set(0,0,0);
 }
 function begin(n){
-  round=n;me.round=n;me.hits=0;me.fragAt=0;me.empAt=0;me.smokeAt=0;mpKillHits=0;
+  round=n;me.round=n;me.hits=0;me.fragAt=0;me.empAt=0;me.smokeAt=0;me.dmg={};me.alive=true;mpKillHits=0;
   hp=100;score=0;grens={frag:3,smoke:2,emp:2};wave=1;reloadAt=0;paused=false;ended=false;aiming=false;
-  /* Multiplayer PUBG Loadout: Start with 1 Primary Gun in Slot 1 + Finite Reserve Ammo; Slot 2 is EMPTY until you loot an enemy! */
+  /* Multiplayer PUBG Loadout: Start with 1 Primary Gun in Slot 1; Slot 2 is EMPTY until you loot an eliminated enemy! */
   mpSlots=[wpnId,null];mpActiveSlot=0;
   mpAmmo={
     m416:{mag:30,res:60},akm:{mag:30,res:60},
     awm:{mag:5,res:10},ump45:{mag:25,res:50}
   };
   ammo=curWpn().mag;
-  shotsFired=0;shotsHit=0;kills=0;combo=0;bestCombo=1;lastKillAt=0;burstLeft=0;stepsWalked=0;hitLedger={red:{},blue:{}};prior={};priorEmp={};priorFrag={};priorSmoke={};
+  shotsFired=0;shotsHit=0;kills=0;combo=0;bestCombo=1;lastKillAt=0;burstLeft=0;stepsWalked=0;dmgLedger={};prior={};priorEmp={};priorFrag={};priorSmoke={};priorDead={};
   left=solo?180:0;clearWorld();queue=3;nextSpawn=clock()+1.0;overdriveUntil=0;doublePtsUntil=0;nextGoldAt=clock()+16;
   const fwd0=new V(0,0,-1).applyQuaternion(eye.quaternion);anchorYaw=Math.atan2(fwd0.x,fwd0.z);
   if(solo)setTimeout(()=>{if(solo&&screen==='game'&&!ended&&!airdrop)spawnAirdrop()},5500);
@@ -2564,7 +2587,7 @@ async function enter(code,isHost){
     if(window.claude){const room=await window.claude.use('room');if(!room)throw new Error('Multiplayer requires host invite and sign-in.');net=await room.join('roshan-'+code)}
     else net=await p2p(code,isHost);
   }catch(e){$('err').textContent=e.message||'Cannot connect to multiplayer.';return}
-  $('err').textContent='';solo=false;round=0;me={name,team:chosenTeam,host:isHost,round:0,hits:0,uid:me.uid,fragAt:0,empAt:0,outfit:me.outfit};
+  $('err').textContent='';solo=false;round=0;me={name,team:chosenTeam,host:isHost,round:0,hits:0,uid:me.uid,fragAt:0,empAt:0,smokeAt:0,outfit:me.outfit,dmg:{},alive:true};
   $('code').textContent=code;show('lobby');push();locate();loadDetector();
   unsub=net.onPeers(refresh,()=>{$('wait').textContent='UPLINK LOST // REJOIN ROOM';say('UPLINK LOST',0)});
   refresh();
@@ -2596,6 +2619,7 @@ function reload(){
 }
 function fireOnce(){
   const t=clock(),w=curWpn(),over=solo&&t<overdriveUntil;
+  if(!solo&&!me.alive){say('ELIMINATED — SPECTATING YOUR SQUAD',900);stop();return}
   if(ammo<=0&&!over){reload();burstLeft=0;return}
   lastShot=shotT=t;if(!over)ammo--;shotsFired++;shake=Math.min(1,shake+w.recoil*.48);
   recZ=Math.min(1.1,recZ+w.recoil*.85);
@@ -2623,20 +2647,31 @@ function fireOnce(){
     }
   }else if(friendAimed()){
     say('FRIENDLY FIRE BLOCKED!',650);
-  }else if(enemyAimed()){
-    const bonus=w.id==='awm'?2:1;
-    shotsHit++;me.hits+=bonus;mpKillHits+=bonus;score+=100*bonus;showHitmarker(true);
-    say(w.id==='awm'?'SNIPER HEADSHOT!':'HOSTILE HIT!',550);
-    sfxKill(bonus);floatPopup('+'+(100*bonus)+(w.id==='awm'?' AWM':''),'#00e5ff');
-    /* PUBG Enemy Downed -> Drops Enemy Gun + Bullets Loot Crate! */
-    if(mpKillHits>=3){
-      mpKillHits=0;
-      const pool=['m416','akm','awm','ump45'].filter(g=>!mpSlots.includes(g));
-      const dropGun=pool.length?pool[Math.floor(Math.random()*pool.length)]:['akm','awm','ump45','m416'][Math.floor(Math.random()*4)];
-      const bullets=dropGun==='awm'?10:dropGun==='ump45'?40:45;
-      spawnMpLoot(dropGun,bullets);
+  }else{
+    const tgt=aimedEnemy();
+    if(tgt&&tgt.uid){
+      const dmgMap={m416:18,akm:25,ump45:15,awm:55};
+      const dealt=dmgMap[w.id]||18;
+      const beforeHp=playerHp(tgt.uid);
+      if(!me.dmg)me.dmg={};
+      me.dmg[tgt.uid]=(me.dmg[tgt.uid]||0)+dealt;
+      shotsHit++;me.hits++;score+=50;showHitmarker(false);sfxHit();
+      recordDmg(players());
+      const afterHp=playerHp(tgt.uid);
+      if(beforeHp>0&&afterHp<=0){
+        /* Individual PUBG Elimination! Match continues until an entire squad is wiped out! */
+        kills++;score+=250;showHitmarker(true);sfxKill();showStreak(kills);
+        say('💀 ELIMINATED '+tgt.name+'!',1600);
+        floatPopup('💀 KILL '+tgt.name+' +250','#ff5c6c');
+        logFeed('💀 YOU ELIMINATED '+tgt.name+' ['+w.name+']','kill');
+        const pool=['m416','akm','awm','ump45'].filter(g=>!mpSlots.includes(g));
+        const dropGun=pool.length?pool[Math.floor(Math.random()*pool.length)]:['akm','awm','ump45','m416'][Math.floor(Math.random()*4)];
+        spawnMpLoot(dropGun,dropGun==='awm'?10:45);
+      }else{
+        floatPopup('-'+dealt+' ('+afterHp+' HP)',w.id==='awm'?'#00e5ff':'#ffd666');
+      }
+      push();refresh();
     }
-    push();refresh();
   }
   if(!solo&&mpAmmo[w.id])mpAmmo[w.id].mag=ammo;
   hud();if(!ammo&&!over)reload();
