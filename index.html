@@ -2341,11 +2341,11 @@ function recordDmg(all){
     const atk=p.uid||String(p.name);
     for(const [tgt,val] of Object.entries(p.dmg)){
       if(!dmgLedger[tgt])dmgLedger[tgt]={};
-      dmgLedger[tgt][atk]=Math.max(dmgLedger[tgt][atk]||0,Math.min(num(val),400));
+      dmgLedger[tgt][atk]=Math.max(dmgLedger[tgt][atk]||0,Math.min(num(val),1000));
     }
   }
 }
-const MP_MAX_HP=200;
+const MP_MAX_HP=500;
 const playerHp=uid=>Math.max(0,MP_MAX_HP-Object.values(dmgLedger[uid]||{}).reduce((a,b)=>a+b,0));
 const isAlive=p=>playerHp(p.uid||String(p.name))>0&&p.alive!==false;
 function push(){net&&net.presence({...me,dmg:{...(me.dmg||{})}}).catch(()=>{})}
@@ -2651,7 +2651,7 @@ function fireOnce(){
   }else{
     const tgt=aimedEnemy();
     if(tgt&&tgt.uid){
-      const dmgMap={m416:12,akm:15,ump45:10,awm:75};
+      const dmgMap={m416:12,akm:15,ump45:10,awm:125};
       const dealt=dmgMap[w.id]||12;
       const beforeHp=playerHp(tgt.uid);
       if(!me.dmg)me.dmg={};
