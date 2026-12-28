@@ -2341,11 +2341,12 @@ function recordDmg(all){
     const atk=p.uid||String(p.name);
     for(const [tgt,val] of Object.entries(p.dmg)){
       if(!dmgLedger[tgt])dmgLedger[tgt]={};
-      dmgLedger[tgt][atk]=Math.max(dmgLedger[tgt][atk]||0,Math.min(num(val),200));
+      dmgLedger[tgt][atk]=Math.max(dmgLedger[tgt][atk]||0,Math.min(num(val),400));
     }
   }
 }
-const playerHp=uid=>Math.max(0,100-Object.values(dmgLedger[uid]||{}).reduce((a,b)=>a+b,0));
+const MP_MAX_HP=200;
+const playerHp=uid=>Math.max(0,MP_MAX_HP-Object.values(dmgLedger[uid]||{}).reduce((a,b)=>a+b,0));
 const isAlive=p=>playerHp(p.uid||String(p.name))>0&&p.alive!==false;
 function push(){net&&net.presence({...me,dmg:{...(me.dmg||{})}}).catch(()=>{})}
 function refresh(){
@@ -2438,9 +2439,9 @@ function refresh(){
 
 /* ---------- game flow ---------- */
 function hud(){
-  const w=curWpn();
-  $('hpn').textContent=hp;$('hpbar').style.width=hp+'%';
-  $('hpbar').style.background=hp>55?'#f2f5f8':hp>28?'#f2a900':'#e62e3d';
+  const w=curWpn(),maxHp=solo?100:MP_MAX_HP,hpPct=Math.max(0,Math.min(100,Math.round(hp/maxHp*100)));
+  $('hpn').textContent=hp;$('hpbar').style.width=hpPct+'%';
+  $('hpbar').style.background=hpPct>55?'#f2f5f8':hpPct>28?'#f2a900':'#e62e3d';
   $('ammo').textContent=String(ammo).padStart(2,'0');
   $('ammo-inf').textContent='/ ∞';
   if($('clip').children.length!==w.mag)$('clip').innerHTML='<i></i>'.repeat(w.mag);
@@ -2491,7 +2492,7 @@ function clearWorld(){
 }
 function begin(n){
   round=n;me.round=n;me.hits=0;me.fragAt=0;me.empAt=0;me.smokeAt=0;me.dmg={};me.alive=true;mpKillHits=0;
-  hp=100;score=0;grens={frag:3,smoke:2,emp:2};wave=1;reloadAt=0;paused=false;ended=false;aiming=false;
+  hp=solo?100:MP_MAX_HP;score=0;grens={frag:3,smoke:2,emp:2};wave=1;reloadAt=0;paused=false;ended=false;aiming=false;
   /* Multiplayer PUBG Loadout: Start with 1 Primary Gun in Slot 1; Slot 2 is EMPTY until you loot an eliminated enemy! */
   mpSlots=[wpnId,null];mpActiveSlot=0;
   mpAmmo={
@@ -2650,8 +2651,8 @@ function fireOnce(){
   }else{
     const tgt=aimedEnemy();
     if(tgt&&tgt.uid){
-      const dmgMap={m416:18,akm:25,ump45:15,awm:55};
-      const dealt=dmgMap[w.id]||18;
+      const dmgMap={m416:12,akm:15,ump45:10,awm:75};
+      const dealt=dmgMap[w.id]||12;
       const beforeHp=playerHp(tgt.uid);
       if(!me.dmg)me.dmg={};
       me.dmg[tgt.uid]=(me.dmg[tgt.uid]||0)+dealt;
