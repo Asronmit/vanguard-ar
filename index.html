@@ -196,7 +196,8 @@ h1 b{
 .iff-box b{color:var(--gold)}
 .scan-row{display:flex;align-items:center;gap:8px}
 .scan-row button{flex:1;border-color:var(--gold);color:var(--gold);border-radius:8px}
-#outfit-swatch{width:38px;height:38px;border-radius:6px;border:2px solid rgba(255,255,255,.35);background:repeating-linear-gradient(45deg,#1a1f28 0 6px,#262d3a 6px 12px);flex-shrink:0}
+#outfit-swatch,#face-swatch{width:38px;height:38px;border-radius:6px;border:2px solid rgba(255,255,255,.35);background:repeating-linear-gradient(45deg,#1a1f28 0 6px,#262d3a 6px 12px);flex-shrink:0;background-size:cover;background-position:center}
+#face-swatch{border-radius:50%;border-color:var(--gold)}
 .odot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(255,255,255,.6);vertical-align:middle}
 #code{font-family:Teko,sans-serif;font-size:48px;line-height:1;letter-spacing:8px;color:var(--gold)}
 #err{color:#ff5c6c;font-size:13px;min-height:16px}
@@ -606,6 +607,10 @@ h1 b{
       <div class="list"><div class="list-head"><span>BLUE SQUAD</span><span id="cb">0/5</span></div><div id="lb"></div></div>
     </div>
     <div class="scan-row">
+      <button id="scan-face" type="button">Scan My Face (Selfie ID)</button>
+      <div id="face-swatch" title="Your scanned face ID"></div>
+    </div>
+    <div class="scan-row">
       <button id="scan-outfit" type="button">Scan My Outfit (Point at Shirt)</button>
       <div id="outfit-swatch" title="Your scanned outfit color"></div>
     </div>
@@ -819,7 +824,7 @@ renderCareer();
 
 /* ---------- state ---------- */
 let screen='home',solo=false,simMode=false,muted=false,net=null,unsub=null,round=0,paused=false,ended=false;
-let me={name:'',team:'red',host:false,round:0,hits:0,uid:Math.random().toString(36).slice(2,9),fragAt:0,empAt:0,smokeAt:0,outfit:null,dmg:{},alive:true};
+let me={name:'',team:'red',host:false,round:0,hits:0,uid:Math.random().toString(36).slice(2,9),fragAt:0,empAt:0,smokeAt:0,outfit:null,face:null,dmg:{},alive:true};
 let hp=100,score=0,ammo=30,wave=1,left=180,reloadAt=0,lastShot=0,aiming=false,firing=null;
 let grens={frag:3,smoke:2,emp:2},grenTypes=['frag','smoke','emp'],grenIdx=0;
 let thrownGrens=[],smokeClouds=[],priorFrag={},priorSmoke={},barrelHeat=0;
@@ -2212,20 +2217,78 @@ function radar(){
   $('guide').textContent=t;
 }
 
-/* ---------- AI person detection (wider area & lower threshold) ---------- */
+/* ---------- AI person + face detection (Face ID + 2-Zone Outfit + GPS Triple-Layer IFF) ---------- */
 const VISION='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL='https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
-let detector=null,loading=false,people=[],lastDet=0,noDetector=false;
+const FACE_MODEL='https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+let detector=null,faceDet=null,loading=false,people=[],lastDet=0,noDetector=false;
 async function loadDetector(){
   if(detector||loading)return;loading=true;
   try{
     if(window.TEST_DETECTOR)detector=window.TEST_DETECTOR;
-    else{const m=await import(VISION+'/vision_bundle.mjs'),files=await m.FilesetResolver.forVisionTasks(VISION+'/wasm');
-      /* Lower scoreThreshold (0.24) covers a much larger battlefield area & distant enemies */
-      detector=await m.ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',scoreThreshold:.24,categoryAllowlist:['person']})}
+    else{
+      const m=await import(VISION+'/vision_bundle.mjs'),files=await m.FilesetResolver.forVisionTasks(VISION+'/wasm');
+      detector=await m.ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL},runningMode:'VIDEO',scoreThreshold:.24,categoryAllowlist:['person']});
+      /* Lightweight 230KB on-device BlazeFace detector for Face ID */
+      m.FaceDetector.createFromOptions(files,{baseOptions:{modelAssetPath:FACE_MODEL},runningMode:'VIDEO',minDetectionConfidence:.45}).then(f=>{faceDet=f}).catch(()=>{});
+    }
     noDetector=false;
   }catch(e){noDetector=true}
   loading=false;
+}
+const fcv=document.createElement('canvas'),fcx=fcv.getContext('2d',{willReadFrequently:true});fcv.width=fcv.height=8;
+function extractFaceVec(v,b){
+  /* Crop tight inner face (excludes background/hair) -> 8x8 zero-mean unit-norm descriptor */
+  const ix=b.originX+b.width*.12,iy=b.originY+b.height*.12,iw=Math.max(4,b.width*.76),ih=Math.max(4,b.height*.76);
+  fcx.drawImage(v,ix,iy,iw,ih,0,0,8,8);
+  const d=fcx.getImageData(0,0,8,8).data,raw=[];let mean=0;
+  for(let i=0;i<d.length;i+=4){const lum=.299*d[i]+.587*d[i+1]+.114*d[i+2];raw.push(lum);mean+=lum}
+  mean/=raw.length;let norm=0;
+  for(let i=0;i<raw.length;i++){raw[i]-=mean;norm+=raw[i]*raw[i]}
+  norm=Math.sqrt(norm)||1;
+  return raw.map(x=>Math.max(-127,Math.min(127,Math.round((x/norm)*127))));
+}
+function faceSim(a,b){
+  if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return 0;
+  let dot=0,na=0,nb=0;
+  for(let i=0;i<a.length;i++){dot+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i]}
+  return (na&&nb)?dot/Math.sqrt(na*nb):0;
+}
+async function switchCam(facingMode){
+  const v=$('cam');
+  try{
+    const cur=v.srcObject;if(cur)cur.getTracks().forEach(tr=>tr.stop());
+    v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode},audio:false});
+    await v.play();return true;
+  }catch(e){return false}
+}
+let scanningFace=false;
+async function scanMyFace(){
+  if(scanningFace)return;scanningFace=true;
+  const btn=$('scan-face');btn.textContent='OPENING SELFIE CAM…';
+  const v=$('cam');
+  const switched=await switchCam('user');
+  if(!v.videoWidth){btn.textContent='CAMERA NOT READY';scanningFace=false;return}
+  await new Promise(r=>setTimeout(r,650));
+  let fbox=null;
+  if(faceDet){
+    try{const res=faceDet.detectForVideo(v,performance.now()).detections;if(res&&res.length)fbox=res[0].boundingBox}catch(e){}
+  }
+  if(!fbox){
+    const s=Math.min(v.videoWidth,v.videoHeight)*.44;
+    fbox={originX:(v.videoWidth-s)/2,originY:(v.videoHeight-s)/2,width:s,height:s};
+  }
+  const vec=extractFaceVec(v,fbox);
+  /* Render crisp circular preview thumbnail */
+  const tc=document.createElement('canvas');tc.width=tc.height=72;
+  tc.getContext('2d').drawImage(v,fbox.originX,fbox.originY,fbox.width,fbox.height,0,0,72,72);
+  $('face-swatch').style.backgroundImage='url('+tc.toDataURL('image/jpeg',.7)+')';
+  me.face=vec;
+  btn.textContent='FACE ID SCANNED ✓';
+  sfxSwitch();vib(40);push();refresh();
+  /* Switch cleanly back to rear AR camera for combat */
+  if(switched)await switchCam('environment');
+  scanningFace=false;
 }
 function sampleAvgRGB(){
   const p=cx.getImageData(0,0,24,24).data;let r=0,gr=0,b=0,n=0;
@@ -2260,12 +2323,14 @@ function shirt(v,b,team){
 function detect(t){
   const v=$('cam');if(!detector||!v.videoWidth||t-lastDet<.11)return;lastDet=t;
   let found;try{found=detector.detectForVideo(v,performance.now()).detections}catch(e){detector=null;noDetector=true;return}
+  let faces=[];
+  if(faceDet){try{faces=faceDet.detectForVideo(v,performance.now()).detections||[]}catch(e){}}
   const zm=1+ads*(curWpn().zoom-1);
   const s=Math.max(innerWidth/v.videoWidth,innerHeight/v.videoHeight)*zm,ox=innerWidth/2-v.videoWidth*s/2,oy=innerHeight/2-v.videoHeight*s/2;
   const allPeers=players().filter(x=>!x.isMe),foes=enemies().filter(x=>isAlive(x.p)),head=facing();
   const livePeers=allPeers.filter(x=>x.p.team===me.team||isAlive(x.p));
   const hasAnyGpsPeer=head!=null&&geo&&livePeers.some(x=>where(x.p));
-  /* 1. Precompute GPS + Compass direction lock against ALIVE JOINED players only */
+  /* Precompute GPS + Compass direction lock against ALIVE JOINED players only */
   let gpsMatch=null;
   if(hasAnyGpsPeer){
     let bestAng=30;
@@ -2279,13 +2344,35 @@ function detect(t){
     const b=d.boundingBox,x=ox+b.originX*s,y=oy+b.originY*s,w=b.width*s,h=b.height*s;
     let friend=false,enemy=false,label='',uid='',name='';
     if(livePeers.length>0){
-      /* A. GPS + Compass Direction Lock (strictly verified joined player in this direction) */
-      if(gpsMatch){
+      /* LAYER 1: On-Device Face ID Match (works in ANY clothes, indoors or outdoors!) */
+      if(faces.length){
+        const fb=faces.find(f=>{
+          const fc=f.boundingBox,fx=fc.originX+fc.width/2,fy=fc.originY+fc.height/2;
+          return fx>=b.originX&&fx<=b.originX+b.width&&fy>=b.originY&&fy<=b.originY+b.height*.55;
+        });
+        if(fb){
+          const vec=extractFaceVec(v,fb.boundingBox);
+          const mySim=me.face?faceSim(vec,me.face):0;
+          let bestSim=.82,bestFacePeer=null;
+          for(const x0 of livePeers){
+            if(!Array.isArray(x0.p.face))continue;
+            const sim=faceSim(vec,x0.p.face);
+            if(sim>bestSim&&sim>mySim+.04){bestSim=sim;bestFacePeer=x0.p}
+          }
+          if(bestFacePeer){
+            uid=bestFacePeer.uid||String(bestFacePeer.name);name=String(bestFacePeer.name).slice(0,12).toUpperCase();
+            if(bestFacePeer.team===me.team){friend=true;label='ALLY · '+name+' (FACE)'}
+            else if(foes.length>0){enemy=true;label='HOSTILE · '+name+' (FACE · '+playerHp(uid)+' HP)'}
+          }
+        }
+      }
+      /* LAYER 2: GPS + Compass Direction Lock (outdoors long-range) */
+      if(!friend&&!enemy&&gpsMatch){
         uid=gpsMatch.uid;name=gpsMatch.name;
         if(gpsMatch.isFriend){friend=true;label='ALLY · '+name+' ('+gpsMatch.dist+'M)'}
         else if(foes.length>0){enemy=true;label='HOSTILE · '+name+' ('+playerHp(uid)+' HP)'}
       }
-      /* B. Strict 2-Zone Scanned-Outfit Match (ONLY matches joined players who scanned in Lobby!) */
+      /* LAYER 3: Strict 2-Zone Scanned-Outfit Match (when facing player's back/side indoors!) */
       if(!friend&&!enemy){
         const z=torso2Zone(v,b);
         if(z){
@@ -2364,14 +2451,14 @@ function refresh(){
           const dot=document.createElement('i');dot.className='odot';
           dot.style.background=`rgb(${x.p.outfit.r},${x.p.outfit.g},${x.p.outfit.b})`;d.appendChild(dot);
         }
-        d.appendChild(document.createTextNode(String(x.p.name).slice(0,12)+(x.p.host===true?' ★':'')+(x.isMe?' (you)':'')));
+        d.appendChild(document.createTextNode((Array.isArray(x.p.face)?'👤 ':'')+String(x.p.name).slice(0,12)+(x.p.host===true?' ★':'')+(x.isMe?' (you)':'')));
         box.appendChild(d);
       });
     });
     $('pr').classList.toggle('pick',me.team==='red');$('pb').classList.toggle('pick',me.team==='blue');
     const othersOnMyTeam=all.filter(x=>!x.isMe&&x.p.team===me.team).length;
     if(othersOnMyTeam>=5){const alt=foe();if(all.filter(x=>!x.isMe&&x.p.team===alt).length<5){me.team=alt;push();return}}
-    $('iff-brief').innerHTML='<b>JOINED-PLAYER ONLY IFF:</b> Only players who joined this room can be hit (bystanders are ignored!). Tap <b>Scan My Outfit</b> above for indoor play, and allow <b>GPS</b> so your squad sees all teammates\' live locations!';
+    $('iff-brief').innerHTML='<b>TRIPLE-LAYER JOINED-PLAYER IFF:</b> Tap <b>Scan My Face</b> (works in ANY clothes!) + <b>Scan My Outfit</b> (for back/side views) + allow <b>GPS</b>. Random bystanders are completely ignored!';
     const count=t=>all.filter(x=>x.p.team===t).length,ok=count('red')>=1&&count('blue')>=1&&count('red')<=5&&count('blue')<=5;
     $('begin').hidden=!me.host;$('begin').disabled=!ok;
     $('wait').textContent=me.host?(ok?'SQUADS READY // DEPLOY MATCH':'EACH SQUAD NEEDS 1–5 OPERATORS'):(all.some(x=>x.p.host===true)?'AWAITING HOST DEPLOYMENT…':'SEARCHING FOR HOST ROOM…');
@@ -2588,7 +2675,7 @@ async function enter(code,isHost){
     if(window.claude){const room=await window.claude.use('room');if(!room)throw new Error('Multiplayer requires host invite and sign-in.');net=await room.join('roshan-'+code)}
     else net=await p2p(code,isHost);
   }catch(e){$('err').textContent=e.message||'Cannot connect to multiplayer.';return}
-  $('err').textContent='';solo=false;round=0;me={name,team:chosenTeam,host:isHost,round:0,hits:0,uid:me.uid,fragAt:0,empAt:0,smokeAt:0,outfit:me.outfit,dmg:{},alive:true};
+  $('err').textContent='';solo=false;round=0;me={name,team:chosenTeam,host:isHost,round:0,hits:0,uid:me.uid,fragAt:0,empAt:0,smokeAt:0,outfit:me.outfit,face:me.face,dmg:{},alive:true};
   $('code').textContent=code;show('lobby');push();locate();loadDetector();
   unsub=net.onPeers(refresh,()=>{$('wait').textContent='UPLINK LOST // REJOIN ROOM';say('UPLINK LOST',0)});
   refresh();
@@ -2605,6 +2692,7 @@ $('copycode').onclick=()=>{
 };
 function pick(t){if(players().filter(x=>!x.isMe&&x.p.team===t).length>=5){$('wait').textContent='THAT SQUAD IS FULL (5/5)';return}me.team=t;push();refresh()}
 $('pr').onclick=()=>pick('red');$('pb').onclick=()=>pick('blue');
+$('scan-face').onclick=scanMyFace;
 $('scan-outfit').onclick=scanMyOutfit;
 $('begin').onclick=()=>begin(round+1);$('turnexit').onclick=leave;$('quit').onclick=leave;$('exit').onclick=leave;
 $('pause').onpointerdown=()=>{if(ended)return;paused=true;popup(solo?'TACTICAL PAUSE':'MATCH IN PROGRESS','Resume',false,false)};
