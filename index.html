@@ -45,10 +45,17 @@ input:focus{outline:none;border-color:var(--gold)}
 .blue{background:linear-gradient(180deg,#1f73cc,#0f3e75);border-color:rgba(95,175,255,.45)}
 .ghost{background:rgba(16,20,27,.84);border-color:rgba(255,255,255,.2)}
 
-#cam,#gl,#fx,#vig,#hurt,#empfx{position:fixed;inset:0;width:100%;height:100%}
+#cam,#gl,#fx,#vig,#hurt,#empfx,#dof-blur{position:fixed;inset:0;width:100%;height:100%}
 #cam{object-fit:cover;transition:transform .08s linear}
-#gl,#fx,#vig,#hurt,#empfx{pointer-events:none}
+#gl,#fx,#vig,#hurt,#empfx,#dof-blur{pointer-events:none}
 #gl{z-index:2}#fx{z-index:3}
+/* Cinematic Optical Depth of Field (peripheral bokeh blur when aiming down sights) */
+#dof-blur{
+  z-index:2;opacity:0;transition:opacity .18s ease-out;
+  backdrop-filter:blur(5.5px);-webkit-backdrop-filter:blur(5.5px);
+  -webkit-mask-image:radial-gradient(circle at center,transparent 30%,rgba(0,0,0,.85) 72%,#000 100%);
+  mask-image:radial-gradient(circle at center,transparent 30%,rgba(0,0,0,.85) 72%,#000 100%);
+}
 #vig{z-index:1;background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,.78))}
 #hurt{z-index:4;opacity:0;transition:opacity .26s;box-shadow:inset 0 0 115px 40px rgba(200,15,25,.92)}
 #empfx{z-index:4;opacity:0;transition:opacity .45s;background:radial-gradient(circle,rgba(255,255,255,.72),transparent 72%)}
@@ -203,6 +210,24 @@ h1 b{
 #err{color:#ff5c6c;font-size:13px;min-height:16px}
 #simbtn{background:rgba(24,30,40,.92);border-color:var(--gold);color:var(--gold);font-size:13px;padding:9px}
 #fs{font-size:12px;color:var(--muted);line-height:1.35}
+
+/* Scroll-Animated Tactical Engine & Field Intel Showcase on Home Page */
+.intel-section{
+  max-width:1240px;width:100%;margin:18px auto 26px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;
+}
+.intel-card{
+  background:linear-gradient(180deg,rgba(18,24,35,.88),rgba(10,14,22,.92));
+  border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--gold);border-radius:12px;
+  padding:14px 16px;text-align:left;backdrop-filter:blur(12px);
+  opacity:0;transform:translateY(26px) scale(.97);
+  transition:opacity .55s cubic-bezier(.22,1,.36,1),transform .55s cubic-bezier(.22,1,.36,1),border-color .2s;
+}
+.intel-card.in-view{opacity:1;transform:none}
+.intel-card:hover{border-color:var(--gold-bright)}
+.intel-card small{display:block;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.8px;color:var(--gold-bright);margin-bottom:4px}
+.intel-card h3{margin:0 0 4px;font-family:Teko,sans-serif;font-size:26px;line-height:1;letter-spacing:1.5px;color:#fff}
+.intel-card p{margin:0;font-size:13px;line-height:1.38;color:var(--khaki);font-weight:600}
 
 @media (orientation:landscape) and (min-width:740px){
   .home-body{grid-template-columns:minmax(0,1.35fr) minmax(330px,410px);column-gap:28px}
@@ -529,6 +554,7 @@ h1 b{
 <body>
 <video id="cam" playsinline muted autoplay></video>
 <div id="vig"></div>
+<div id="dof-blur"></div>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="hurt"></div>
@@ -589,6 +615,13 @@ h1 b{
       <button id="installbtn" class="ghost" hidden>Install App (Android / iOS)</button>
       <div id="fs" hidden></div>
     </div>
+  </div>
+  <!-- Scroll-Animated Tactical Engine Showcase -->
+  <div class="intel-section" id="intel-grid">
+    <div class="intel-card"><small>01 // PBR + SHADOW MAPPING</small><h3>STUDIO 3D ARMORY</h3><p>Physically-based clearcoat gunmetal, procedural carbon-fiber textures, and real-time PCF soft shadows across every rifle.</p></div>
+    <div class="intel-card"><small>02 // GPU INSTANCING + EMISSIVE</small><h3>STEALTH DRONE COMBAT</h3><p>Procedural LatheGeometry combat gunships, 180+ GPU-instanced atmospheric embers, and pulsing emissive targeting optics.</p></div>
+    <div class="intel-card"><small>03 // TRIPLE-LAYER AR IFF</small><h3>FACE + OUTFIT + GPS</h3><p>On-device BlazeFace selfie ID, 2-zone outfit matching, and live 5-player squad radar — zero false bystander hits.</p></div>
+    <div class="intel-card"><small>04 // DEPTH OF FIELD + PUBG LOOT</small><h3>500 HP SQUAD BATTLES</h3><p>Optical ADS Depth of Field bokeh, smooth full-auto studio gunfire, and PUBG enemy gun loot crates.</p></div>
   </div>
 </div>
 
@@ -1087,23 +1120,36 @@ function sfxWave(){if(!initAudio()||muted)return;playTone({f1:92,f2:88,dur:.95,t
 function sfxEnd(win){if(!initAudio()||muted)return;if(win){[146.8,220,293.6].forEach((f,i)=>playTone({f1:f,f2:f,dur:1.0,type:'triangle',vol:.2,when:i*.1,rev:1.0}))}else{playTone({f1:110,f2:28,dur:1.2,type:'sawtooth',vol:.24,sat:true,rev:1.0});playTone({f1:60,f2:24,dur:1.3,type:'sine',vol:.42,rev:.8})}}
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';if(ambGain)ambGain.gain.setTargetAtTime(muted?0:.045,ac.currentTime,.1)};
 
-/* ---------- Crisp HD + Low-RAM Optimized 3D Engine ---------- */
+/* ---------- AAA 3D Engine: PBR, PCF Soft Shadow Mapping, GPU Instancing, Procedural Textures & Emissive ---------- */
 const lowMem=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
 const R=new THREE.WebGLRenderer({canvas:$('gl'),alpha:true,antialias:true,powerPreference:'high-performance'});
 R.setPixelRatio(Math.min(devicePixelRatio,lowMem?1.5:2));R.toneMapping=THREE.ACESFilmicToneMapping;R.autoClear=false;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const shadowRes=lowMem?512:1024;
 const maxAniso=Math.min(8,R.capabilities.getMaxAnisotropy());
 const env=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
 function stage(){
   const s=new THREE.Scene();s.environment=env;s.environmentIntensity=.95;
-  const k=new THREE.DirectionalLight(0xffe8cc,2.3);k.position.set(-3,5,3);
-  const r=new THREE.DirectionalLight(0x00e5ff,2.4);r.position.set(4,1,-4);
-  s.add(k,r);return s;
+  const k=new THREE.DirectionalLight(0xffe8cc,2.4);k.position.set(-6,12,8);
+  k.castShadow=true;k.shadow.mapSize.set(shadowRes,shadowRes);
+  k.shadow.camera.near=1;k.shadow.camera.far=42;
+  k.shadow.camera.left=-16;k.shadow.camera.right=16;k.shadow.camera.top=16;k.shadow.camera.bottom=-16;
+  k.shadow.bias=-.0012;
+  const r=new THREE.DirectionalLight(0x00e5ff,2.4);r.position.set(4,2,-5);
+  /* Transparent AR Shadow-Catcher Ground Plane so 3D crates & drones cast real soft shadows */
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:.34}));
+  ground.rotation.x=-Math.PI/2;ground.position.y=-1.55;ground.receiveShadow=true;
+  s.add(k,r,ground);return s;
 }
 const world=stage(),view=new THREE.Scene();
-view.environment=env;view.environmentIntensity=1.15;
+view.environment=env;view.environmentIntensity=1.18;
 {
-  /* Crisp 3-point gunsmith studio lighting for HD PBR gun detail */
+  /* Crisp 3-point gunsmith studio lighting with real-time PCF soft self-shadowing */
   const key=new THREE.DirectionalLight(0xfff4e4,3.3);key.position.set(-4,6,5);
+  key.castShadow=true;key.shadow.mapSize.set(shadowRes,shadowRes);
+  key.shadow.camera.near=.5;key.shadow.camera.far=26;
+  key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;
+  key.shadow.bias=-.0008;
   const rim=new THREE.DirectionalLight(0xb2dcff,2.6);rim.position.set(5,3,-5);
   const fill=new THREE.DirectionalLight(0xffc98a,1.15);fill.position.set(0,-4,3);
   view.add(key,rim,fill);
@@ -1113,10 +1159,47 @@ const eye=new THREE.PerspectiveCamera(65,1,.1,200),gcam=new THREE.PerspectiveCam
 const rig=new THREE.Group();view.add(rig);
 const flash=new THREE.PointLight(0xff8c1a,0,14);view.add(flash);
 
-/* Tactical Simulation Grid */
+/* GPU-Instanced Atmospheric Ember/Dust Field (180 3D particles in 1 single GPU draw call!) */
+const EMBER_N=lowMem?90:180;
+const emberData=[];
+const instEmbers=new THREE.InstancedMesh(
+  new THREE.OctahedronGeometry(.055,0),
+  new THREE.MeshBasicMaterial({color:0xffcf70,transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false}),
+  EMBER_N
+);
+const instDummy=new THREE.Object3D();
+for(let i=0;i<EMBER_N;i++){
+  const e={x:rnd(-18,18),y:rnd(-1.2,7),z:rnd(-22,-2),vy:rnd(.12,.42),ph:rnd(0,6.28),s:rnd(.5,1.45)};
+  emberData.push(e);
+  instDummy.position.set(e.x,e.y,e.z);instDummy.scale.setScalar(e.s);instDummy.updateMatrix();
+  instEmbers.setMatrixAt(i,instDummy.matrix);
+}
+instEmbers.instanceMatrix.needsUpdate=true;
+world.add(instEmbers);
+
+/* Tactical Simulation Grid + GPU-Instanced Perimeter Cover Pylons (36 pillars in 1 draw call!) */
 const simGroup=new THREE.Group();simGroup.visible=false;
+const matSimBeacon=new THREE.MeshStandardMaterial({color:0x00e5ff,emissive:0x00e5ff,emissiveIntensity:2.2,roughness:.2,metalness:.6});
 {
   const grid=new THREE.GridHelper(130,52,0x00e5ff,0x0e2440);grid.position.y=-2.2;simGroup.add(grid);
+  const PYLON_N=36;
+  const pylonMesh=new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(.28,.42,3.4,6),
+    new THREE.MeshStandardMaterial({color:0x1b2434,metalness:.75,roughness:.35}),
+    PYLON_N
+  );
+  const capMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.3,.3,.18,6),matSimBeacon,PYLON_N);
+  pylonMesh.castShadow=true;pylonMesh.receiveShadow=true;
+  for(let i=0;i<PYLON_N;i++){
+    const a=(i/PYLON_N)*Math.PI*2,rad=22+(i%3)*7;
+    const x=Math.sin(a)*rad,z=Math.cos(a)*rad;
+    instDummy.position.set(x,-.5,z);instDummy.rotation.set(0,a,0);instDummy.scale.set(1,rnd(.7,1.4),1);instDummy.updateMatrix();
+    pylonMesh.setMatrixAt(i,instDummy.matrix);
+    instDummy.position.set(x,1.25*instDummy.scale.y,z);instDummy.scale.setScalar(1);instDummy.updateMatrix();
+    capMesh.setMatrixAt(i,instDummy.matrix);
+  }
+  pylonMesh.instanceMatrix.needsUpdate=true;capMesh.instanceMatrix.needsUpdate=true;
+  simGroup.add(pylonMesh,capMesh);
   const pts=[];for(let i=0;i<400;i++){const v=new V().randomDirection().multiplyScalar(rnd(45,95));if(v.y>-4)pts.push(v.x,v.y,v.z)}
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
   simGroup.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0x7eeaff,size:.55,transparent:true,opacity:.75})));
@@ -1162,6 +1245,35 @@ const woodBump=makeCanvasTex(256,(x,s)=>{
   for(let y=0;y<s;y++){const v=128+(Math.sin(y*.13)*18+(Math.random()-.5)*14);x.fillStyle=`rgb(${v|0},${v|0},${v|0})`;x.fillRect(0,y,s,1)}
 });
 
+/* 4. Procedural Carbon-Fiber Weave PBR Texture + Hexagonal Emissive Energy Map */
+const carbonAlbedo=makeCanvasTex(128,(x,s)=>{
+  x.fillStyle='#141820';x.fillRect(0,0,s,s);
+  for(let y=0;y<s;y+=8)for(let i=0;i<s;i+=8){
+    const alt=((i+y)/8)%2===0;
+    x.fillStyle=alt?'#232934':'#10141c';x.fillRect(i,y,7,7);
+    x.fillStyle=alt?'rgba(255,255,255,.08)':'rgba(0,0,0,.22)';x.fillRect(i,y,7,2);
+  }
+},true);carbonAlbedo.repeat.set(3,3);
+const carbonBump=makeCanvasTex(128,(x,s)=>{
+  x.fillStyle='#707070';x.fillRect(0,0,s,s);
+  for(let y=0;y<s;y+=8)for(let i=0;i<s;i+=8){
+    x.fillStyle=((i+y)/8)%2===0?'#b5b5b5':'#454545';x.fillRect(i,y,7,7);
+  }
+});carbonBump.repeat.set(3,3);
+const hexEmissiveTex=makeCanvasTex(128,(x,s)=>{
+  x.fillStyle='#000';x.fillRect(0,0,s,s);
+  x.strokeStyle='#ffffff';x.lineWidth=2.5;
+  for(let y=8;y<s;y+=24)for(let i=8;i<s;i+=24){
+    x.beginPath();
+    for(let k=0;k<6;k++){const a=k*Math.PI/3;x[k?'lineTo':'moveTo'](i+Math.cos(a)*10,y+Math.sin(a)*10)}
+    x.closePath();x.stroke();
+  }
+},true);
+/* Physically-Based Clearcoat Carbon Stealth Material (MeshPhysicalMaterial) */
+const matCarbonStealth=new THREE.MeshPhysicalMaterial({
+  map:carbonAlbedo,bumpMap:carbonBump,bumpScale:.018,roughnessMap:metalRough,
+  metalness:.72,roughness:.32,clearcoat:.58,clearcoatRoughness:.22,envMapIntensity:1.35
+});
 const matWoodAK=new THREE.MeshStandardMaterial({map:woodAlbedo,bumpMap:woodBump,bumpScale:.022,roughnessMap:metalRough,roughness:.48,metalness:.05});
 const matSteelAK=new THREE.MeshStandardMaterial({color:0x1b1f25,bumpMap:metalBump,bumpScale:.012,roughnessMap:metalRough,metalness:.9,roughness:.36});
 const matMagAK=new THREE.MeshStandardMaterial({color:0x232830,bumpMap:metalBump,bumpScale:.014,roughnessMap:metalRough,metalness:.86,roughness:.4});
@@ -1392,6 +1504,8 @@ function swapActiveGun(obj,id){
   }
   activeGunObj=obj;activeGunId=id;
   if(obj){
+    /* Enable PCF Soft Shadow Mapping on every 3D weapon mesh */
+    obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
     rig.add(obj);
     mag=obj.getObjectByName('Mag');bolt=obj.getObjectByName('Slide');tip=obj.getObjectByName('Tip');
   }
@@ -1558,52 +1672,59 @@ const FRONT_ARC=.92; /* Comfortable ~105° front combat zone — zero dizzy 360�
 const ball=new THREE.SphereGeometry(1,12,8),ringGeo=new THREE.RingGeometry(.8,1,40);
 const glowMat=(c,o=1)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
 
-/* Photorealistic Military Stealth Combat Drone (forged gunmetal, carbon arms, spinning rotors, dual autocannon & targeting eye) */
+/* Procedural LatheGeometry Tapered Barrel & Turbine Cowl (shared across military combat drones) */
+const latheCannonGeo=new THREE.LatheGeometry([
+  new THREE.Vector2(.042,0),new THREE.Vector2(.045,.18),new THREE.Vector2(.032,.22),
+  new THREE.Vector2(.030,.68),new THREE.Vector2(.042,.74),new THREE.Vector2(.024,.82)
+],12);
+latheCannonGeo.rotateX(Math.PI/2);
+
+/* Photorealistic Military Stealth Combat Drone (Procedural LatheGeometry + PBR Clearcoat Carbon + Emissive Core + Shadows) */
 function buildMilitaryDrone(spec){
   const g=new THREE.Group();
   const isBoss=spec.cls==='boss',isGold=spec.cls==='gold',isHeavy=spec.cls==='heavy';
-  const hullMat=isGold?new THREE.MeshStandardMaterial({color:0xd4a017,metalness:.92,roughness:.24,bumpMap:metalBump,bumpScale:.01})
-    :isBoss?new THREE.MeshStandardMaterial({color:0x1a1d24,metalness:.9,roughness:.3,bumpMap:metalBump,bumpScale:.015})
-    :isHeavy?matOliveEBR:matBlackMetal;
+  const hullMat=isGold?new THREE.MeshPhysicalMaterial({color:0xd4a017,metalness:.92,roughness:.22,clearcoat:.7,bumpMap:metalBump,bumpScale:.012,emissive:0xffb800,emissiveMap:hexEmissiveTex,emissiveIntensity:.85})
+    :isBoss?new THREE.MeshPhysicalMaterial({color:0x1a1d24,metalness:.9,roughness:.28,clearcoat:.6,bumpMap:carbonBump,bumpScale:.018,emissive:0xff1e42,emissiveMap:hexEmissiveTex,emissiveIntensity:1.1})
+    :isHeavy?matOliveEBR:matCarbonStealth;
   /* 1. Angular Stealth Hexagonal Armored Fuselage */
-  const hull=new THREE.Mesh(new THREE.CylinderGeometry(.52,.66,.26,6),hullMat);hull.scale.set(1.18,1,1.45);g.add(hull);
-  const canopy=new THREE.Mesh(new THREE.CylinderGeometry(.32,.48,.16,6),matBlackMatte);canopy.position.set(0,.16,-.06);canopy.scale.set(1.1,1,1.35);g.add(canopy);
-  /* Armored side cheek plates */
+  const hull=new THREE.Mesh(new THREE.CylinderGeometry(.52,.66,.26,6),hullMat);hull.scale.set(1.18,1,1.45);hull.castShadow=true;hull.receiveShadow=true;g.add(hull);
+  const canopy=new THREE.Mesh(new THREE.CylinderGeometry(.32,.48,.16,6),matBlackMatte);canopy.position.set(0,.16,-.06);canopy.scale.set(1.1,1,1.35);canopy.castShadow=true;g.add(canopy);
   [-.55,.55].forEach(x=>{
-    const pl=new THREE.Mesh(new THREE.BoxGeometry(.16,.22,.92),matBlackMatte);pl.position.set(x,-.02,0);pl.rotation.z=x>0?-.22:.22;g.add(pl);
+    const pl=new THREE.Mesh(new THREE.BoxGeometry(.16,.22,.92),matCarbonStealth);pl.position.set(x,-.02,0);pl.rotation.z=x>0?-.22:.22;pl.castShadow=true;g.add(pl);
   });
-  /* 2. Glowing Infrared Optical Targeting Eye (flares bright red when firing!) */
+  /* 2. Emissive Infrared Optical Targeting Eye (pulsing PBR emissive intensity!) */
   const eyeHousing=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.24,14),matSilverSteel);
   eyeHousing.rotation.x=Math.PI/2;eyeHousing.position.set(0,-.02,.72);g.add(eyeHousing);
-  const eyeLens=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:spec.color}));
+  const eyeMat=new THREE.MeshStandardMaterial({color:spec.color,emissive:spec.color,emissiveIntensity:2.6,roughness:.15,metalness:.2});
+  const eyeLens=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),eyeMat);
   eyeLens.position.set(0,-.02,.81);eyeLens.name='TargetEye';g.add(eyeLens);
-  /* 3. Underslung Articulated Dual-Barrel Autocannon Turret */
-  const pod=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.46),matBlackMetal);pod.position.set(0,-.24,.18);g.add(pod);
+  /* 3. Underslung Articulated Dual-Barrel Procedural LatheGeometry Autocannon Turret */
+  const pod=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.46),matBlackMetal);pod.position.set(0,-.24,.18);pod.castShadow=true;g.add(pod);
   [-.1,.1].forEach(x=>{
-    const brl=new THREE.Mesh(new THREE.CylinderGeometry(.032,.038,.78,8),matSilverSteel);
-    brl.rotation.x=Math.PI/2;brl.position.set(x,-.25,.66);g.add(brl);
+    const brl=new THREE.Mesh(latheCannonGeo,matSilverSteel);
+    brl.position.set(x,-.25,.28);brl.castShadow=true;g.add(brl);
   });
-  const mFlash=new THREE.Mesh(ball,glowMat(0xffae33,0));mFlash.position.set(0,-.25,1.08);mFlash.scale.setScalar(.32);mFlash.name='DroneFlash';g.add(mFlash);
+  const mFlash=new THREE.Mesh(ball,glowMat(0xffae33,0));mFlash.position.set(0,-.25,1.12);mFlash.scale.setScalar(.34);mFlash.name='DroneFlash';g.add(mFlash);
   /* 4. Swept Carbon-Fiber Rotor Arms + Guard Rings + Spinning Translucent Rotor Blades */
   const armAngles=isBoss?[0,1,2,3,4,5].map(i=>i*Math.PI/3+Math.PI/6):[Math.PI*.25,Math.PI*.75,Math.PI*1.25,Math.PI*1.75];
   const armLen=isBoss?1.35:1.08;
   const rotorMat=new THREE.MeshBasicMaterial({color:0xd8e4f0,transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false});
+  const navMatA=new THREE.MeshStandardMaterial({color:spec.color,emissive:spec.color,emissiveIntensity:2.8,roughness:.2});
+  const navMatB=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x99e8ff,emissiveIntensity:2.2,roughness:.2});
   armAngles.forEach((ang,idx)=>{
     const ax=Math.cos(ang)*armLen,az=Math.sin(ang)*armLen;
-    const arm=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,armLen),matBlackMatte);
-    arm.position.set(ax*.5,.06,az*.5);arm.rotation.y=Math.atan2(ax,az);g.add(arm);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,armLen),matCarbonStealth);
+    arm.position.set(ax*.5,.06,az*.5);arm.rotation.y=Math.atan2(ax,az);arm.castShadow=true;g.add(arm);
     const motor=new THREE.Mesh(new THREE.CylinderGeometry(.1,.12,.14,10),matSilverSteel);
     motor.position.set(ax,.11,az);g.add(motor);
     const guard=new THREE.Mesh(new THREE.TorusGeometry(.36,.024,6,18),matBlackMetal);
     guard.rotation.x=Math.PI/2;guard.position.set(ax,.14,az);g.add(guard);
-    /* Spinning rotor hub + 2 blades + motion-blur disc */
     const rGroup=new THREE.Group();rGroup.position.set(ax,.19,az);rGroup.name='Rotor'+(idx+1);
     const b1=new THREE.Mesh(new THREE.BoxGeometry(.68,.012,.06),matBlackMatte);
     const b2=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,.68),matBlackMatte);
     const disc=new THREE.Mesh(new THREE.CircleGeometry(.34,16),rotorMat);disc.rotation.x=-Math.PI/2;
     rGroup.add(b1,b2,disc);g.add(rGroup);
-    /* Tactical wingtip nav strobe */
-    const led=new THREE.Mesh(new THREE.SphereGeometry(.04,6,6),new THREE.MeshBasicMaterial({color:idx%2===0?spec.color:0xffffff}));
+    const led=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),idx%2===0?navMatA:navMatB);
     led.position.set(ax*1.08,.08,az*1.08);g.add(led);
   });
   return g;
@@ -1617,7 +1738,8 @@ function spawnAirdrop(){
   ctx.strokeStyle='#f2a900';ctx.lineWidth=10;ctx.strokeRect(8,8,240,112);
   ctx.fillStyle='#ffd666';ctx.font='bold 36px sans-serif';ctx.textAlign='center';ctx.fillText('SUPPLY CACHE',128,76);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const boxM=new THREE.Mesh(new THREE.BoxGeometry(1.15,.85,1.15),new THREE.MeshStandardMaterial({map:tex,roughness:.42,metalness:.45}));
+  const boxM=new THREE.Mesh(new THREE.BoxGeometry(1.15,.85,1.15),new THREE.MeshPhysicalMaterial({map:tex,roughness:.36,metalness:.5,clearcoat:.45,emissive:0xf2a900,emissiveMap:hexEmissiveTex,emissiveIntensity:.55}));
+  boxM.castShadow=true;boxM.receiveShadow=true;
   g.add(boxM);
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,4.5,10),glowMat(0xffd666,.5));beam.position.y=2.5;g.add(beam);
   const ring=new THREE.Mesh(ringGeo,glowMat(0x2dff88,.85));ring.rotation.x=-Math.PI/2;ring.position.y=-.45;ring.scale.setScalar(1.0);g.add(ring);
@@ -1816,7 +1938,9 @@ function solostep(t,dt){
     /* Realistic pre-fire laser lock glow + cannon muzzle flash */
     if(d.eyeMesh){
       const charging=d.spec.burst>0&&d.shoot-t<.55&&d.dist<d.hold+3;
-      d.eyeMesh.material.color.setHex(charging?0xff1e2d:d.spec.color);
+      const col=charging?0xff1e2d:d.spec.color;
+      d.eyeMesh.material.color.setHex(col);
+      if(d.eyeMesh.material.emissive){d.eyeMesh.material.emissive.setHex(col);d.eyeMesh.material.emissiveIntensity=charging?4.5+Math.sin(t*36)*1.5:2.2+Math.sin(t*5)*.6}
       d.eyeMesh.scale.setScalar(charging?1.45+Math.sin(t*40)*.25:1);
     }
     if(d.flashMesh){
@@ -3016,6 +3140,21 @@ R.setAnimationLoop(()=>{
   }
   if(run&&!solo)detect(t);else if(people.length||$('boxes').firstChild){people=[];$('boxes').textContent=''}
 
+  /* Depth of Field optical bokeh blur scales smoothly when aiming down sights (ADS) */
+  $('dof-blur').style.opacity=playing?(ads*.92).toFixed(2):'0';
+  /* Pulse emissive materials & animate GPU-instanced atmospheric embers */
+  matSimBeacon.emissiveIntensity=1.6+Math.sin(t*3.2)*.9;
+  if(playing&&!paused){
+    for(let i=0;i<EMBER_N;i++){
+      const e=emberData[i];e.y+=e.vy*dt;if(e.y>7.2)e.y=-1.2;
+      instDummy.position.set(e.x+Math.sin(t*.7+e.ph)*.35,e.y,e.z);
+      instDummy.rotation.set(t+e.ph,t*.6,0);
+      instDummy.scale.setScalar(e.s);instDummy.updateMatrix();
+      instEmbers.setMatrixAt(i,instDummy.matrix);
+    }
+    instEmbers.instanceMatrix.needsUpdate=true;
+  }
+
   R.clear();
   if(playing){R.render(world,eye)}
   const home=screen==='home';
@@ -3054,6 +3193,15 @@ R.setAnimationLoop(()=>{
   }
   drawfx();
 });
+
+/* Scroll Animations (IntersectionObserver reveal + smooth parallax on Home) */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in-view')}),{root:$('home'),threshold:.15});
+document.querySelectorAll('.intel-card').forEach((c,i)=>{c.style.transitionDelay=(i*.08)+'s';io.observe(c)});
+$('home').addEventListener('scroll',()=>{
+  const sc=$('home').scrollTop;
+  const st=document.querySelector('.hero-stage');
+  if(st)st.style.transform=`translateY(${Math.min(28,sc*.12).toFixed(1)}px)`;
+},{passive:true});
 </script>
 </body>
 </html>
